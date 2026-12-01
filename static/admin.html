@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản trị - PATAWARE</title>
+    <meta name="robots" content="noindex">
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="/static/style.css?v=2.5">
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen antialiased">
+
+    <!-- ===================== ĐĂNG NHẬP ===================== -->
+    <main id="loginView" class="hidden min-h-screen flex items-center justify-center px-4 py-10 bg-gradient-to-b from-sky-50 to-slate-50">
+        <div class="w-full max-w-sm">
+            <div class="flex items-center justify-center gap-3 mb-6">
+                <div class="w-11 h-11 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center text-white shadow-lg shadow-cyan-500/25"><i class="fa-solid fa-shield-halved text-xl"></i></div>
+                <div>
+                    <div class="text-xl font-extrabold bg-gradient-to-r from-cyan-600 to-blue-700 bg-clip-text text-transparent">PATAWARE</div>
+                    <div class="text-[10px] uppercase tracking-widest text-slate-500 font-bold">Khu vực quản trị</div>
+                </div>
+            </div>
+            <form id="loginForm" class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xl shadow-slate-200/60 space-y-4" novalidate>
+                <h1 class="text-lg font-extrabold text-slate-900">Đăng nhập quản trị</h1>
+                <p id="loginError" class="hidden text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
+                <div>
+                    <label for="loginUsername" class="text-xs font-semibold text-slate-600 block mb-1">Tên đăng nhập</label>
+                    <input id="loginUsername" autocomplete="username" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20">
+                </div>
+                <div>
+                    <label for="loginPassword" class="text-xs font-semibold text-slate-600 block mb-1">Mật khẩu</label>
+                    <input id="loginPassword" type="password" autocomplete="current-password" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20">
+                </div>
+                <button type="submit" id="loginBtn" class="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-white font-bold text-sm shadow-lg shadow-cyan-500/25 disabled:opacity-60">Đăng nhập</button>
+                <a href="/" class="block text-center text-xs text-slate-500 hover:text-cyan-700"><i class="fa-solid fa-arrow-left mr-1"></i>Về trang chủ</a>
+            </form>
+        </div>
+    </main>
+
+    <!-- ===================== KHU VỰC QUẢN TRỊ ===================== -->
+    <div id="appView" class="hidden">
+    <div class="lg:flex min-h-screen">
+        <!-- Thanh bên (máy tính) / thanh ngang (điện thoại) -->
+        <aside class="lg:w-64 lg:shrink-0 bg-white border-b lg:border-b-0 lg:border-r border-slate-200 lg:min-h-screen lg:sticky lg:top-0 lg:h-screen flex lg:flex-col z-40">
+            <div class="hidden lg:flex items-center gap-3 px-5 h-16 border-b border-slate-100">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center text-white"><i class="fa-solid fa-shield-halved"></i></div>
+                <div>
+                    <div class="font-extrabold bg-gradient-to-r from-cyan-600 to-blue-700 bg-clip-text text-transparent leading-tight">PATAWARE</div>
+                    <div class="text-[10px] uppercase tracking-widest text-slate-500 font-bold">Quản trị</div>
+                </div>
+            </div>
+            <nav class="flex lg:flex-col gap-1 p-2 lg:p-3 overflow-x-auto flex-1 text-sm font-semibold" aria-label="Điều hướng quản trị">
+                <button type="button" data-view="overview" class="nav-btn"><i class="fa-solid fa-chart-pie w-5"></i><span>Tổng quan</span></button>
+                <button type="button" data-view="reports" class="nav-btn"><i class="fa-solid fa-list-check w-5"></i><span>Duyệt báo cáo</span><span id="badgePending" class="badge hidden"></span></button>
+                <button type="button" data-view="complaints" class="nav-btn"><i class="fa-solid fa-scale-balanced w-5"></i><span>Khiếu nại</span><span id="badgeComplaints" class="badge badge-blue hidden"></span></button>
+                <button type="button" data-view="blacklist" class="nav-btn"><i class="fa-solid fa-ban w-5"></i><span>Danh sách đen</span></button>
+                <a href="/" class="nav-btn lg:mt-auto"><i class="fa-solid fa-house w-5"></i><span>Về trang chủ</span></a>
+            </nav>
+            <div class="hidden lg:block border-t border-slate-100 p-3">
+                <div class="flex items-center gap-2 px-2 py-1.5">
+                    <span id="userInitial" class="w-8 h-8 rounded-full bg-gradient-to-tr from-cyan-500 to-blue-600 text-white text-sm font-bold flex items-center justify-center">A</span>
+                    <div class="min-w-0"><div id="userName" class="text-sm font-bold text-slate-800 truncate"></div><div id="userRole" class="text-[11px] text-slate-500"></div></div>
+                </div>
+                <button type="button" onclick="dangXuat()" class="mt-1 w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-rose-600 hover:bg-rose-50"><i class="fa-solid fa-right-from-bracket w-5"></i>Đăng xuất</button>
+            </div>
+            <button type="button" onclick="dangXuat()" class="lg:hidden shrink-0 px-3 text-rose-600" title="Đăng xuất" aria-label="Đăng xuất"><i class="fa-solid fa-right-from-bracket"></i></button>
+        </aside>
+
+        <main class="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+
+            <!-- ---------- TỔNG QUAN ---------- -->
+            <section id="view-overview" class="view hidden">
+                <h1 class="text-2xl font-extrabold text-slate-900 mb-6">Tổng quan</h1>
+                <div id="statCards" class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 mb-6"></div>
+                <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+                    <div class="xl:col-span-2 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+                        <h2 class="font-bold text-slate-800 mb-4"><i class="fa-solid fa-chart-column text-cyan-600 mr-2"></i>Báo cáo mới 7 ngày qua</h2>
+                        <div class="h-64"><canvas id="chart7d" aria-label="Biểu đồ số báo cáo mới 7 ngày qua" role="img"></canvas></div>
+                    </div>
+                    <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+                        <h2 class="font-bold text-slate-800 mb-4"><i class="fa-solid fa-database text-cyan-600 mr-2"></i>Danh sách đen theo nguồn</h2>
+                        <div id="nguonTable"></div>
+                        <h2 class="font-bold text-slate-800 mt-6 mb-3 text-sm">Theo loại</h2>
+                        <div id="typeTable"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ---------- DUYỆT BÁO CÁO ---------- -->
+            <section id="view-reports" class="view hidden">
+                <h1 class="text-2xl font-extrabold text-slate-900 mb-1">Duyệt báo cáo</h1>
+                <p class="text-sm text-slate-500 mb-5">Báo cáo người dùng gửi ở mục Cộng đồng. Chỉ báo cáo đã duyệt mới được cộng vào danh sách đen và ảnh hưởng điểm rủi ro.</p>
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+                    <div class="flex gap-1 p-1 bg-slate-200/70 rounded-xl w-fit overflow-x-auto" role="tablist" aria-label="Lọc theo trạng thái">
+                        <button type="button" class="rep-tab" data-status="pending">Chờ duyệt</button>
+                        <button type="button" class="rep-tab" data-status="approved">Đã duyệt</button>
+                        <button type="button" class="rep-tab" data-status="rejected">Từ chối</button>
+                        <button type="button" class="rep-tab" data-status="all">Tất cả</button>
+                    </div>
+                    <div class="relative md:w-72">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                        <input id="repSearch" type="search" placeholder="Tìm tiêu đề, nội dung, SĐT, STK, link..." class="w-full bg-white border border-slate-300 rounded-xl pl-9 pr-3 py-2.5 text-sm focus:outline-none focus:border-cyan-500">
+                    </div>
+                </div>
+                <div id="repList" class="space-y-3"></div>
+                <div id="repPager" class="mt-4"></div>
+            </section>
+
+            <!-- ---------- KHIẾU NẠI (trang /khieu-nai) ---------- -->
+            <section id="view-complaints" class="view hidden">
+                <h1 class="text-2xl font-extrabold text-slate-900 mb-1">Khiếu nại</h1>
+                <p class="text-sm text-slate-500 mb-5">Người bị cảnh báo nhầm gửi khiếu nại. Chấp nhận để gỡ khỏi danh sách đen hoặc hạ mức độ.</p>
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+                    <div class="flex gap-1 p-1 bg-slate-200/70 rounded-xl w-fit overflow-x-auto" role="tablist" aria-label="Lọc khiếu nại theo trạng thái">
+                        <button type="button" class="cp-tab rep-tab" data-status="pending">Chờ xử lý</button>
+                        <button type="button" class="cp-tab rep-tab" data-status="accepted">Đã chấp nhận</button>
+                        <button type="button" class="cp-tab rep-tab" data-status="rejected">Đã từ chối</button>
+                        <button type="button" class="cp-tab rep-tab" data-status="all">Tất cả</button>
+                    </div>
+                    <div class="relative md:w-72">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                        <input id="cpSearch" type="search" placeholder="Tìm theo đối tượng, email, nội dung..." class="w-full bg-white border border-slate-300 rounded-xl pl-9 pr-3 py-2.5 text-sm focus:outline-none focus:border-cyan-500">
+                    </div>
+                </div>
+                <div id="cpList" class="space-y-3"></div>
+                <div id="cpPager" class="mt-4"></div>
+            </section>
+
+            <!-- ---------- DANH SÁCH ĐEN ---------- -->
+            <section id="view-blacklist" class="view hidden">
+                <div class="flex flex-wrap items-end justify-between gap-3 mb-5">
+                    <div>
+                        <h1 class="text-2xl font-extrabold text-slate-900">Danh sách đen</h1>
+                        <p id="blTotal" class="text-sm text-slate-500"></p>
+                    </div>
+                    <button type="button" onclick="moFormThem()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-white text-sm font-bold shadow-md"><i class="fa-solid fa-plus mr-1"></i>Thêm thủ công</button>
+                </div>
+                <div class="flex flex-col md:flex-row gap-2 mb-4">
+                    <select id="blNguon" class="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm"><option value="">Mọi nguồn</option></select>
+                    <select id="blType" class="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                        <option value="">Mọi loại</option><option value="phone">Số điện thoại</option><option value="bank_account">Tài khoản ngân hàng</option><option value="domain">Tên miền</option><option value="url">Đường link</option>
+                    </select>
+                    <div class="relative flex-1">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                        <input id="blSearch" type="search" placeholder="Tìm giá trị, lý do, ngân hàng, chủ tài khoản..." class="w-full bg-white border border-slate-300 rounded-lg pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-cyan-500">
+                    </div>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-x-auto">
+                    <table class="w-full text-sm min-w-[860px]">
+                        <thead class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wide">
+                            <tr>
+                                <th class="text-left px-4 py-3">Giá trị</th><th class="text-left px-4 py-3">Loại</th><th class="text-left px-4 py-3">Nguồn</th>
+                                <th class="text-right px-4 py-3">Lượt báo cáo</th><th class="text-left px-4 py-3">Mức độ</th><th class="text-left px-4 py-3">Ngày thêm</th><th class="text-right px-4 py-3">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="blBody" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+                <div id="blPager" class="mt-4"></div>
+            </section>
+        </main>
+    </div>
+    </div>
+
+    <!-- Hộp thoại dùng chung (duyệt, từ chối, xác nhận xóa, thêm/sửa danh sách đen) -->
+    <div id="dialog" class="hidden fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true">
+        <div id="dialogBox" class="bg-white rounded-2xl w-full max-w-md shadow-2xl max-h-[92vh] overflow-y-auto"></div>
+    </div>
+    <div id="toastHost" class="fixed top-4 right-4 z-[70] flex flex-col gap-2 w-[calc(100%-32px)] max-w-sm pointer-events-none" aria-live="polite"></div>
+
+    <style>
+        .nav-btn { display: flex; align-items: center; gap: .5rem; white-space: nowrap; padding: .6rem .8rem; border-radius: .75rem; color: #475569; transition: background .15s, color .15s; }
+        .nav-btn:hover { background: #f1f5f9; color: #0f172a; }
+        .nav-btn.active { background: linear-gradient(90deg, #ecfeff, #eff6ff); color: #0e7490; }
+        .badge { margin-left: auto; min-width: 1.4rem; padding: 0 .4rem; height: 1.25rem; border-radius: 9999px; background: #f59e0b; color: #fff; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+        .badge.hidden { display: none; }
+        .badge-blue { background: #0ea5e9; }
+        .rep-tab { padding: .45rem .9rem; border-radius: .6rem; font-size: .85rem; font-weight: 700; color: #64748b; white-space: nowrap; }
+        .rep-tab.active { background: #fff; color: #0f172a; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+        .fade-out { transition: opacity .3s, transform .3s; opacity: 0; transform: translateX(16px); }
+    </style>
+    <script src="/static/admin.js?v=2"></script>
+</body>
+</html>

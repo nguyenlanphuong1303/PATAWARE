@@ -21,6 +21,7 @@
         "<all_urls>"
       ],
       "js": [
+        "detector.js",
         "content.js"
       ],
       "run_at": "document_start"

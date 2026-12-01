@@ -26,6 +26,12 @@ class RiskBreakdown(BaseModel):
     ai_psychological_score: float = 0.0
 
 
+class SourceResult(BaseModel):
+    name: str
+    status: str  # flagged | suspicious | clean
+    detail: Optional[str] = None
+
+
 class ScanResponse(BaseModel):
     input_type: str
     target: str
@@ -36,6 +42,8 @@ class ScanResponse(BaseModel):
     domain_analysis: Optional[DomainAnalysisDetail] = None
     recommendations: List[str] = []
     scam_indicators: List[str] = []
+    scan_id: Optional[int] = None  # Mã lượt quét (dùng để lấy ảnh chụp trang web)
+    source_results: List[SourceResult] = []  # Kết quả từng nguồn đối soát (chỉ với đường link)
 
 
 class QuickCheckRequest(BaseModel):

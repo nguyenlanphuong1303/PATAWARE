@@ -1,42 +1,36 @@
+
 import os
 import json
 import re
 import logging
-from typing import Dict, Any, List
+from typing import Dict, Any
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeoutError
+
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
-try:
-    import google.generativeai as genai
-except ImportError:
-    genai = None
+from app.services import gemini_client
 
 
 class AiAnalysisService:
     """
-    Dịch vụ phân tích ngữ cảnh và hành vi thao túng tâm lý bằng Trí tuệ nhân tạo (AI):
-    Nhận diện các kịch bản lừa đảo kỹ thuật xã hội (tạo áp lực thời gian, lòng tham, nỗi sợ hãi, mạo danh cơ quan chức năng).
-    Sử dụng Google Gemini API nếu có cấu hình khóa API; tự động chuyển sang bộ giải thuật Heuristic chuyên sâu nếu chưa có khóa.
+    Phân tích ngữ cảnh và hành vi thao túng tâm lý bằng Gemini AI.
+    Nếu Gemini không khả dụng, tự động chuyển sang Heuristic.
     """
 
     def __init__(self):
-        from dotenv import dotenv_values
-        self.api_key = settings.GEMINI_API_KEY or os.getenv("GEMINI_API_KEY") or dotenv_values(".env").get("GEMINI_API_KEY")
-        if genai and self.api_key:
-            genai.configure(api_key=self.api_key)
-            try:
-                self.model = genai.GenerativeModel("models/gemini-3.8-flash")
-            except Exception:
-                self.model = genai.GenerativeModel("gemini-3.8-flash")
-        else:
-            self.model = None
+        # Dùng bộ gọi Gemini REST dùng chung (tự dò model còn hoạt động, không phụ thuộc SDK)
+        self.client = gemini_client if gemini_client.is_configured() else None
+        if not self.client:
+            logger.warning("[AiService] Chưa cấu hình GEMINI_API_KEY. Dùng Heuristic.")
 
-    def analyze_scam_context(self, content: str, input_type: str = "text") -> Dict[str, Any]:
-        """
-        Phân tích nội dung để phát hiện các dấu hiệu thao túng tâm lý và kịch bản lừa đảo.
-        """
+    def analyze_scam_context(
+        self,
+        content: str,
+        input_type: str = "text"
+    ) -> Dict[str, Any]:
+
         if not content or not content.strip():
             return {
                 "score": 0,
@@ -45,85 +39,145 @@ class AiAnalysisService:
                 "confidence": 0.0
             }
 
-        # Nếu đã cấu hình Gemini API thì gọi mô hình ngôn ngữ lớn LLM
-        if self.model:
+        if self.client:
             try:
                 return self._analyze_with_gemini(content, input_type)
-            except Exception:
-                # Nếu kết nối API bị lỗi, tự động chuyển sang bộ phân tích Heuristic dự phòng
-                return self._analyze_with_heuristic(content, input_type)
+            except Exception as e:
+                logger.warning(
+                    f"[AiService] Gemini failed: {e}. "
+                    "Switching to Heuristic."
+                )
 
         return self._analyze_with_heuristic(content, input_type)
 
-    def _call_gemini_raw(self, prompt: str):
-        """Thực thi gọi hàm SDK có cấu hình timeout nếu SDK hỗ trợ."""
-        try:
-            return self.model.generate_content(
-                prompt,
-                request_options={"timeout": 3.5}
-            )
-        except TypeError:
-            return self.model.generate_content(prompt)
+    def _call_gemini_raw(self, prompt: str) -> str:
+        """Gọi Gemini, trả về chuỗi văn bản (yêu cầu định dạng JSON)."""
+        text = gemini_client.generate(prompt, temperature=0.2, max_output_tokens=800, timeout=12, json_mode=True)
+        if not text:
+            raise RuntimeError(gemini_client.last_error or "Gemini không phản hồi")
+        return text
 
-    def _analyze_with_gemini(self, content: str, input_type: str, timeout_seconds: float = 4.0) -> Dict[str, Any]:
-        """
-        Phân tích chuyên sâu thông qua Google Gemini LLM API.
-        Cơ chế Bảo vệ: Giới hạn timeout 4.0s thông qua ThreadPoolExecutor và request_options,
-        tránh làm chậm hoặc treo event loop / worker của FastAPI khi Google API nghẽn mạng.
-        """
+    def _analyze_with_gemini(
+        self,
+        content: str,
+        input_type: str,
+        timeout_seconds: float = 15.0
+    ) -> Dict[str, Any]:
+
         prompt = f"""
-        Bạn là chuyên gia an ninh mạng phân tích lừa đảo trực tuyến tại Việt Nam.
-        Hãy phân tích nội dung sau (Loại dữ liệu: {input_type}):
-        ---
-        {content}
-        ---
-        Đánh giá các khía cạnh:
-        1. Thao túng tâm lý (tạo áp lực thời gian, đe dọa công an/tòa án, dụ dỗ hoa hồng cao, yêu cầu cung cấp OTP, mật khẩu, chuyển tiền cọc).
-        2. Chấm điểm rủi ro từ 0 (Hoàn toàn an toàn) đến 100 (Chắc chắn lừa đảo).
-        
-        Trả về DUY NHẤT một chuỗi JSON hợp lệ theo format:
-        {{
-            "score": <số nguyên từ 0-100>,
-            "tactics_detected": [<danh sách các thủ đoạn phát hiện được>],
-            "verdict": "<nhận xét súc tích bằng tiếng Việt>",
-            "confidence": <số thập phân từ 0.0 - 1.0>
-        }}
-        """
+Bạn là chuyên gia an ninh mạng chuyên phân tích lừa đảo trực tuyến tại Việt Nam.
+
+Hãy phân tích nội dung sau.
+Loại dữ liệu: {input_type}
+
+NỘI DUNG CẦN PHÂN TÍCH:
+---
+{content}
+---
+
+Đánh giá các khía cạnh:
+
+1. Thao túng tâm lý:
+- Tạo áp lực thời gian.
+- Đe dọa công an, tòa án.
+- Dụ dỗ hoa hồng cao.
+- Yêu cầu cung cấp OTP, mật khẩu.
+- Yêu cầu chuyển tiền hoặc đặt cọc.
+- Mạo danh tổ chức, ngân hàng, cơ quan nhà nước.
+
+2. Chấm điểm rủi ro từ 0 đến 100:
+- 0: Chưa phát hiện dấu hiệu đáng ngờ.
+- 1-39: Rủi ro thấp.
+- 40-69: Rủi ro trung bình.
+- 70-100: Rủi ro cao.
+
+Không kết luận chắc chắn lừa đảo nếu nội dung chưa đủ bằng chứng.
+Không tự suy diễn thông tin không xuất hiện trong nội dung.
+
+Chỉ trả về DUY NHẤT một JSON hợp lệ theo cấu trúc:
+
+{{
+    "score": 0,
+    "tactics_detected": [],
+    "verdict": "Nhận xét bằng tiếng Việt",
+    "confidence": 0.0
+}}
+"""
 
         executor = ThreadPoolExecutor(max_workers=1)
-        try:
-            future = executor.submit(self._call_gemini_raw, prompt)
-            response = future.result(timeout=timeout_seconds)
-        except FutureTimeoutError:
-            logger.warning(f"[AiService] Gemini API phản hồi quá {timeout_seconds}s. Tự động chuyển Heuristic.")
-            raise TimeoutError("Gemini API call timed out")
-        except Exception as e:
-            logger.warning(f"[AiService] Lỗi kết nối Gemini API: {e}. Tự động chuyển Heuristic.")
-            raise
-        finally:
-            executor.shutdown(wait=False, cancel_futures=True)
 
-        text_resp = getattr(response, "text", "") or ""
+        try:
+            future = executor.submit(
+                self._call_gemini_raw,
+                prompt
+            )
+
+            response = future.result(timeout=timeout_seconds)
+
+        except FutureTimeoutError:
+            logger.warning(
+                f"[AiService] Gemini timeout after "
+                f"{timeout_seconds} seconds."
+            )
+            raise TimeoutError("Gemini API call timed out")
+
+        except Exception as e:
+            logger.warning(
+                f"[AiService] Gemini API error: {e}"
+            )
+            raise
+
+        finally:
+            executor.shutdown(
+                wait=False,
+                cancel_futures=True
+            )
+
+        text_resp = response or ""
         text_resp = text_resp.strip()
 
-        # Trích xuất JSON từ chuỗi kết quả (chống trường hợp AI trả kèm văn bản giải thích hoặc markdown)
-        json_match = re.search(r'\{.*\}', text_resp, re.DOTALL)
-        if json_match:
-            parsed = json.loads(json_match.group(0))
-        else:
-            raise ValueError("Không tìm thấy cấu trúc JSON hợp lệ trong phản hồi Gemini.")
+        json_match = re.search(
+            r"\{.*\}",
+            text_resp,
+            re.DOTALL
+        )
+
+        if not json_match:
+            raise ValueError(
+                "Không tìm thấy JSON hợp lệ trong phản hồi Gemini."
+            )
+
+        parsed = json.loads(json_match.group(0))
+
+        score = float(parsed.get("score", 0))
+        confidence = float(parsed.get("confidence", 0.85))
+
+        score = max(0, min(100, score))
+        confidence = max(0.0, min(1.0, confidence))
+
+        tactics = parsed.get("tactics_detected", [])
+
+        if not isinstance(tactics, list):
+            tactics = []
 
         return {
-            "score": float(parsed.get("score", 0)),
-            "tactics_detected": parsed.get("tactics_detected", []),
-            "verdict": parsed.get("verdict", "Phân tích bởi Gemini AI"),
-            "confidence": float(parsed.get("confidence", 0.85))
+            "score": score,
+            "tactics_detected": tactics,
+            "verdict": str(
+                parsed.get(
+                    "verdict",
+                    "Phân tích bởi Gemini AI"
+                )
+            ),
+            "confidence": confidence
         }
 
-    def _analyze_with_heuristic(self, content: str, input_type: str) -> Dict[str, Any]:
-        """
-        Bộ quy tắc phân tích Heuristic dựa trên các kịch bản lừa đảo trực tuyến thực tế tại Việt Nam.
-        """
+    def _analyze_with_heuristic(
+        self,
+        content: str,
+        input_type: str
+    ) -> Dict[str, Any]:
+
         lowered = content.lower()
         score = 0
         tactics = []
@@ -172,13 +226,22 @@ class AiAnalysisService:
                 tactics.append(tactic)
 
         score = min(score, 100)
-        verdict = ""
+
         if score >= 70:
-            verdict = "Nội dung mang dấu hiệu thao túng tâm lý lừa đảo cực kỳ rõ rệt."
+            verdict = (
+                "Nội dung mang dấu hiệu thao túng tâm lý "
+                "lừa đảo cực kỳ rõ rệt."
+            )
         elif score >= 40:
-            verdict = "Nội dung có chứa một số từ khóa đáng ngờ, người dùng cần đề cao cảnh giác."
+            verdict = (
+                "Nội dung có chứa một số từ khóa đáng ngờ, "
+                "người dùng cần đề cao cảnh giác."
+            )
         else:
-            verdict = "Chưa phát hiện dấu hiệu thao túng tâm lý hoặc thủ đoạn lừa đảo phổ biến."
+            verdict = (
+                "Chưa phát hiện dấu hiệu thao túng tâm lý "
+                "hoặc thủ đoạn lừa đảo phổ biến."
+            )
 
         return {
             "score": score,

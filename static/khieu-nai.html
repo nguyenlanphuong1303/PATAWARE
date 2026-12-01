@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Khiếu nại đánh giá - PATAWARE</title>
+    <meta name="description" content="Gửi khiếu nại nếu PATAWARE cảnh báo nhầm website, số điện thoại hoặc số tài khoản của bạn.">
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/static/style.css?v=2.5">
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen antialiased selection:bg-cyan-100 selection:text-cyan-900 flex flex-col">
+    <!-- Thanh menu -->
+    <nav class="border-b border-slate-200 bg-white/95 backdrop-blur-md sticky top-0 z-50 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 flex justify-between items-center h-16 gap-3">
+            <a href="/" class="flex items-center gap-3 shrink-0">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20 text-white"><i class="fa-solid fa-shield-halved text-xl"></i></div>
+                <div>
+                    <span class="text-xl font-extrabold tracking-tight bg-gradient-to-r from-cyan-600 via-sky-600 to-blue-700 bg-clip-text text-transparent">PATAWARE</span>
+                    <span class="text-[10px] uppercase tracking-widest text-cyan-600 hidden sm:block font-bold">Anti-Scam AI &amp; Network Defense</span>
+                </div>
+            </a>
+            <div class="flex items-center gap-1 sm:gap-5 text-sm font-semibold">
+                <a href="/#scanner" class="hidden md:inline text-slate-600 hover:text-cyan-700">Kiểm Tra Rủi Ro</a>
+                <a href="/#community" class="hidden md:inline text-slate-600 hover:text-cyan-700">Góc Chia Sẻ</a>
+                <a href="/khieu-nai" aria-current="page" class="hidden sm:inline text-cyan-700">Khiếu Nại</a>
+                <a href="/bao-cao" class="px-3 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 text-xs sm:text-sm font-bold"><i class="fa-solid fa-flag mr-1"></i>Báo cáo lừa đảo</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="flex-1 px-4 py-10">
+        <div class="max-w-2xl mx-auto">
+            <div class="text-center mb-8">
+                <div class="w-14 h-14 mx-auto rounded-2xl bg-cyan-50 text-cyan-600 flex items-center justify-center text-2xl mb-4"><i class="fa-solid fa-scale-balanced"></i></div>
+                <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight bg-gradient-to-r from-cyan-600 to-blue-700 bg-clip-text text-transparent">Khiếu nại đánh giá</h1>
+                <p class="text-sm text-slate-600 mt-3 max-w-lg mx-auto leading-relaxed">Nếu bạn cho rằng PATAWARE cảnh báo nhầm một website, số điện thoại hay số tài khoản, hãy gửi khiếu nại kèm bằng chứng.</p>
+            </div>
+
+            <form id="kaForm" novalidate class="bg-white border border-slate-200 rounded-3xl p-6 sm:p-7 shadow-xl shadow-slate-200/60 space-y-5">
+                <div>
+                    <label for="email" class="text-sm font-bold text-slate-800 block mb-2">Email của bạn <span class="text-rose-500">*</span></label>
+                    <input id="email" type="email" required maxlength="120" autocomplete="email" placeholder="ban@email.com" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 focus:bg-white">
+                    <p class="text-xs text-slate-400 mt-1"><i class="fa-regular fa-envelope mr-1"></i>Kết quả xử lý sẽ được gửi về email này. Email không bao giờ hiển thị công khai.</p>
+                </div>
+
+                <fieldset>
+                    <legend class="text-sm font-bold text-slate-800 mb-2">Bạn là</legend>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <label class="role-card cursor-pointer rounded-xl border p-3.5 transition-colors">
+                            <input type="radio" name="vai_tro" value="chu_so_huu" class="sr-only" checked>
+                            <span class="font-bold text-sm text-slate-900"><i class="fa-solid fa-id-badge text-cyan-600 mr-1.5"></i>Chủ sở hữu</span>
+                            <span class="block text-xs text-slate-500 mt-1">Website, số điện thoại hoặc tài khoản là của tôi</span>
+                        </label>
+                        <label class="role-card cursor-pointer rounded-xl border p-3.5 transition-colors">
+                            <input type="radio" name="vai_tro" value="nguoi_dung" class="sr-only">
+                            <span class="font-bold text-sm text-slate-900"><i class="fa-solid fa-user-check text-cyan-600 mr-1.5"></i>Người dùng</span>
+                            <span class="block text-xs text-slate-500 mt-1">Tôi thấy PATAWARE đánh giá chưa đúng</span>
+                        </label>
+                    </div>
+                </fieldset>
+
+                <div>
+                    <span class="text-sm font-bold text-slate-800 block mb-2" id="lblLoai">Đối tượng bị khiếu nại <span class="text-rose-500">*</span></span>
+                    <div id="segLoai" aria-labelledby="lblLoai" class="flex gap-1 p-1 bg-slate-100 border border-slate-200 rounded-xl mb-2"></div>
+                    <label for="giaTri" class="sr-only">Giá trị đối tượng</label>
+                    <input id="giaTri" required maxlength="500" autocomplete="off" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm font-mono focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 focus:bg-white">
+                    <p id="trangThai" class="hidden text-xs font-semibold mt-2" aria-live="polite"></p>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <label for="lyDo" class="text-sm font-bold text-slate-800">Bằng chứng và giải thích <span class="text-rose-500">*</span></label>
+                        <span id="lyDoCount" class="text-xs text-slate-400">0/5000</span>
+                    </div>
+                    <textarea id="lyDo" rows="5" maxlength="5000" required placeholder="Ví dụ: giấy phép kinh doanh, thông tin chủ sở hữu tên miền, xác nhận từ ngân hàng... và lý do bạn cho rằng đánh giá chưa đúng." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 focus:bg-white"></textarea>
+                </div>
+
+                <div>
+                    <span class="text-sm font-bold text-slate-800 block mb-2">Ảnh bằng chứng <span class="text-slate-400 font-normal">(không bắt buộc)</span></span>
+                    <div id="dropZone" role="button" tabindex="0" aria-label="Chọn hoặc kéo thả ảnh bằng chứng" class="cursor-pointer border-2 border-dashed border-slate-300 hover:border-cyan-400 rounded-2xl px-4 py-7 text-center transition-colors">
+                        <div class="w-11 h-11 mx-auto rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center mb-3"><i class="fa-regular fa-image text-lg"></i></div>
+                        <p class="text-sm font-semibold text-slate-700">Kéo thả ảnh vào đây hoặc <span class="text-cyan-700 underline">chọn ảnh</span></p>
+                        <p class="text-xs text-slate-400 mt-1">PNG, JPG, GIF, WEBP · tối đa 5 ảnh, mỗi ảnh 5 MB</p>
+                    </div>
+                    <input id="fileInput" type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple class="hidden">
+                    <div id="previewGrid" class="hidden mt-3 flex flex-wrap gap-2"></div>
+                </div>
+
+                <!-- Ô bẫy chống bot -->
+                <div aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden">
+                    <label for="website">Website</label><input id="website" name="website" tabindex="-1" autocomplete="off">
+                </div>
+
+                <label class="flex items-start gap-3 text-sm text-slate-700 cursor-pointer">
+                    <input id="camKet" type="checkbox" class="mt-0.5 w-4 h-4 accent-cyan-600">
+                    <span>Tôi cam kết thông tin trên là đúng sự thật và đã đọc <button type="button" id="btnQuyDinh" class="font-bold text-cyan-700 underline">quy định khiếu nại</button>.</span>
+                </label>
+                <div id="quyDinh" class="hidden text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-1.5">
+                    <p><strong>Quy định khiếu nại:</strong></p>
+                    <p>1. Mỗi khiếu nại được quản trị viên xem xét thủ công dựa trên bằng chứng bạn gửi.</p>
+                    <p>2. Nếu chấp nhận, đối tượng sẽ được gỡ khỏi danh sách cảnh báo hoặc hạ mức độ cảnh báo.</p>
+                    <p>3. Khiếu nại sai sự thật hoặc nhằm che giấu hành vi lừa đảo sẽ bị từ chối.</p>
+                    <p>4. Mỗi email chỉ gửi được một khiếu nại đang chờ cho cùng một đối tượng.</p>
+                </div>
+                <p id="formError" role="alert" class="hidden text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-4 py-3"></p>
+                <button type="submit" id="btnSubmit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700 text-white font-bold text-sm shadow-lg shadow-cyan-500/25 disabled:opacity-60 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-paper-plane"></i><span>Gửi khiếu nại</span>
+                </button>
+            </form>
+
+            <div id="successBox" class="hidden bg-white border border-emerald-200 rounded-3xl p-8 text-center shadow-xl shadow-slate-200/60">
+                <div class="w-14 h-14 mx-auto rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-2xl mb-4"><i class="fa-solid fa-circle-check"></i></div>
+                <h2 class="text-xl font-extrabold text-slate-900">Đã nhận khiếu nại</h2>
+                <p class="text-sm text-slate-600 mt-2">Quản trị viên sẽ xem xét bằng chứng và gửi kết quả về email của bạn.</p>
+                <a href="/" class="mt-6 inline-flex px-5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-sm font-bold">Về trang chủ</a>
+            </div>
+
+            <a href="/bao-cao" class="mt-6 flex items-center gap-4 bg-white border border-slate-200 hover:border-rose-300 rounded-2xl p-4 shadow-sm transition-colors">
+                <span class="w-11 h-11 shrink-0 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center"><i class="fa-solid fa-flag"></i></span>
+                <span class="flex-1 min-w-0">
+                    <span class="block font-bold text-sm text-slate-900">Muốn báo cáo lừa đảo?</span>
+                    <span class="block text-xs text-slate-500">Gửi báo cáo website, số điện thoại hoặc tài khoản lừa đảo</span>
+                </span>
+                <i class="fa-solid fa-chevron-right text-slate-400"></i>
+            </a>
+        </div>
+    </main>
+
+    <footer class="border-t border-slate-200 bg-white">
+        <div class="max-w-6xl mx-auto px-4 py-5 text-center text-xs text-slate-500">
+            Bản quyền © PATAWARE 2026 · <a href="/bao-cao" class="text-cyan-700 font-semibold hover:underline">Báo cáo lừa đảo</a>
+        </div>
+    </footer>
+
+    <script src="/static/forms.js?v=2"></script>
+    <script>
+    (function () {
+        // ---------- Chọn vai trò ----------
+        const roleCards = document.querySelectorAll('.role-card');
+        const paintRoles = () => roleCards.forEach(c => {
+            const on = c.querySelector('input').checked;
+            c.className = 'role-card cursor-pointer rounded-xl border p-3.5 transition-colors ' + (on ? 'border-cyan-500 bg-cyan-50/60 ring-2 ring-cyan-500/20' : 'border-slate-200 hover:border-slate-300');
+        });
+        roleCards.forEach(c => c.querySelector('input').addEventListener('change', paintRoles));
+        paintRoles();
+
+        document.getElementById('btnQuyDinh').addEventListener('click', () => document.getElementById('quyDinh').classList.toggle('hidden'));
+
+        // ---------- Đối tượng + kiểm tra có đang bị cảnh báo không ----------
+        const trangThai = document.getElementById('trangThai');
+        let timer = null, lanKiemTra = 0;
+        async function kiemTra() {
+            const giaTri = document.getElementById('giaTri').value.trim();
+            const id = ++lanKiemTra;
+            if (giaTri.length < 4) { trangThai.classList.add('hidden'); return; }
+            try {
+                const res = await fetch('/api/v1/khieu-nai/kiem-tra?' + new URLSearchParams({ loai: seg.get(), gia_tri: giaTri }));
+                if (id !== lanKiemTra) return;
+                if (!res.ok) { trangThai.className = 'text-xs font-semibold mt-2 text-slate-500'; trangThai.textContent = 'Giá trị chưa đúng định dạng.'; return; }
+                const d = await res.json();
+                if (d.bi_canh_bao) {
+                    trangThai.className = 'text-xs font-semibold mt-2 text-rose-600';
+                    trangThai.innerHTML = `<i class="fa-solid fa-triangle-exclamation mr-1"></i>Đối tượng này đang bị cảnh báo (${Number(d.so_luot)} lượt báo cáo).`;
+                } else {
+                    trangThai.className = 'text-xs font-semibold mt-2 text-emerald-600';
+                    trangThai.innerHTML = '<i class="fa-solid fa-circle-check mr-1"></i>Đối tượng này hiện không bị cảnh báo trên PATAWARE.';
+                }
+            } catch (e) { trangThai.classList.add('hidden'); }
+        }
+        const seg = PW.initSegment('segLoai', 'giaTri', () => kiemTra());
+        document.getElementById('giaTri').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(kiemTra, 500); });
+        PW.initCounter('lyDo', 'lyDoCount', 5000);
+        const drop = PW.initDropzone({ zoneId: 'dropZone', inputId: 'fileInput', previewId: 'previewGrid', max: 5 });
+        PW.prefill(seg, 'giaTri');
+
+        // ---------- Gửi khiếu nại ----------
+        document.getElementById('kaForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            PW.showError('formError', '');
+            const v = (id) => document.getElementById(id).value.trim();
+            if (!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(v('email'))) return PW.showError('formError', 'Vui lòng nhập email hợp lệ để nhận kết quả.');
+            if (!v('giaTri')) return PW.showError('formError', 'Vui lòng nhập đối tượng bị khiếu nại.');
+            if (v('lyDo').length < 20) return PW.showError('formError', 'Bằng chứng và giải thích cần ít nhất 20 ký tự.');
+            if (!document.getElementById('camKet').checked) return PW.showError('formError', 'Vui lòng tick ô cam kết thông tin là đúng sự thật.');
+
+            const fd = new FormData();
+            fd.append('email', v('email'));
+            fd.append('vai_tro', document.querySelector('input[name="vai_tro"]:checked').value);
+            fd.append('loai', seg.get());
+            fd.append('gia_tri', v('giaTri'));
+            fd.append('ly_do', v('lyDo'));
+            fd.append('cam_ket', 'true');
+            fd.append('website', document.getElementById('website').value);
+            drop.files().forEach(f => fd.append('files', f));
+
+            const btn = document.getElementById('btnSubmit');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Đang gửi...</span>';
+            try {
+                const res = await PW.post('/api/v1/khieu-nai', fd);
+                drop.clear();
+                document.getElementById('kaForm').classList.add('hidden');
+                document.getElementById('successBox').classList.remove('hidden');
+                PW.toast(res.message || 'Đã gửi khiếu nại');
+            } catch (err) {
+                PW.showError('formError', err.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i><span>Gửi khiếu nại</span>';
+            }
+        });
+    })();
+    </script>
+</body>
+</html>

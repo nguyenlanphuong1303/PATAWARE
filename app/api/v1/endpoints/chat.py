@@ -1,22 +1,22 @@
 import os
 import re
-from typing import Optional
+from typing import List, Optional
 from dotenv import dotenv_values
 from fastapi import APIRouter
 from pydantic import BaseModel
-import httpx
 from app.core.config import settings
 
-try:
-    import google.generativeai as genai
-except ImportError:
-    genai = None
+from app.services import gemini_client
+from app.services.scan_context_store import scan_context_store
+from app.services.evidence_explainer import EvidenceExplainer
 
 router = APIRouter()
 
 
 class ChatRequest(BaseModel):
     message: str
+    scan_id: Optional[str] = None
+    history: Optional[List[dict]] = None  # [{"role": "user"|"ai", "text": "..."}]
 
 
 class ChatResponse(BaseModel):
@@ -45,51 +45,29 @@ Thông tin nền tảng PATAWARE (Anti-Scam AI & Network Defense):
 """
 
 
-def call_gemini_smart(prompt: str, api_key: str) -> Optional[str]:
+def call_gemini_smart(prompt: str, api_key: str = "", history: Optional[List[dict]] = None, scan_context_text: str = "") -> Optional[str]:
     """
-    Gọi trực tiếp Google Gemini REST API với các model mới và thiết lập tính cách linh hoạt.
+    Gọi Google Gemini qua bộ gọi dùng chung (tự dò model còn hoạt động, tự chuyển model dự phòng khi quá tải).
     """
-    # Thử tối đa 2 model nhanh nhất để tránh kéo dài thời gian phản hồi khi mạng lag
-    models = ["gemini-1.5-flash", "gemini-2.0-flash"]
-    timeout_cfg = httpx.Timeout(connect=1.5, read=3.5, write=1.5, pool=1.5)
-    
     system_instruction = (
         "Bạn là Trợ lý Trí tuệ Nhân tạo PATAWARE (Anti-Scam AI & Network Defense) - chuyên gia an ninh mạng thông minh. "
-        "Hãy tư vấn cho người dùng một cách trực tiếp, ngắn gọn (1-3 câu), vào thẳng trọng tâm vấn đề. "
+        "Hãy tư vấn bằng tiếng Việt, trực tiếp, ngắn gọn, vào thẳng trọng tâm vấn đề. "
         "Tuyệt đối KHÔNG lặp lại câu hỏi của người dùng, KHÔNG đưa ra văn mẫu lan man ngoài lề. "
-        "Nền tảng PATAWARE hiện có lưu trữ lịch sử cuộc trò chuyện và lịch sử tìm kiếm/quét rủi ro trên trình duyệt của người dùng.\n"
+        "Nền tảng PATAWARE có lưu lịch sử trò chuyện và lịch sử quét rủi ro trên trình duyệt của người dùng.\n"
         f"{PATAWARE_GUIDELINES}"
     )
+    if scan_context_text:
+        system_instruction += f"\n\nBỐI CẢNH QUÉT VỪA THỰC HIỆN CỦA NGƯỜI DÙNG:\n{scan_context_text}\nHãy ưu tiên trả lời và giải thích chi tiết dựa trên các trích dẫn [C1], [C2], [B1]... này khi người dùng thắc mắc."
 
-    payload = {
-        "contents": [{"parts": [{"text": prompt}]}],
-        "system_instruction": {"parts": [{"text": system_instruction}]},
-        "generationConfig": {
-            "temperature": 0.7,  # Tăng tính sáng tạo và tự nhiên cho câu trả lời
-            "maxOutputTokens": 1000,
-        }
-    }
-
-    for m in models:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
-        try:
-            with httpx.Client(timeout=timeout_cfg) as client:
-                res = client.post(url, json=payload, headers={"Content-Type": "application/json"})
-                if res.status_code == 200:
-                    data = res.json()
-                    candidates = data.get("candidates", [])
-                    if candidates:
-                        parts = candidates[0].get("content", {}).get("parts", [])
-                        if parts and "text" in parts[0]:
-                            return parts[0]["text"].strip()
-                elif res.status_code in (401, 403):
-                    # Khóa API không hợp lệ hoặc bị cấm, dừng ngay lập tức không thử tiếp
-                    break
-        except (httpx.TimeoutException, httpx.RequestError):
-            continue
-        except Exception:
-            continue
-    return None
+    # Ghép tối đa 6 lượt hội thoại gần nhất để AI hiểu ngữ cảnh
+    context = ""
+    for turn in (history or [])[-6:]:
+        role = "Người dùng" if turn.get("role") == "user" else "Trợ lý"
+        text = str(turn.get("text", ""))[:600]
+        if text:
+            context += f"{role}: {text}\n"
+    full_prompt = f"Ngữ cảnh hội thoại trước đó:\n{context}\nCâu hỏi mới: {prompt}" if context else prompt
+    return gemini_client.generate(full_prompt, system_instruction=system_instruction, max_output_tokens=1000, timeout=25)
 
 
 @router.post("", response_model=ChatResponse)
@@ -105,11 +83,17 @@ def handle_chat(req: ChatRequest):
 
     print(f"[*] Nhận câu hỏi từ người dùng: '{user_msg}'")
 
+    scan_ctx_text = ""
+    if req.scan_id:
+        stored_ctx = scan_context_store.get(req.scan_id)
+        if stored_ctx:
+            scan_ctx_text = EvidenceExplainer.build_chat_prompt_context(stored_ctx)
+
     api_key = get_active_gemini_key()
 
     # 1. ƯU TIÊN SỐ 1: Luôn gọi Gemini AI để có câu trả lời linh hoạt, thông minh như ChatGPT
     if api_key:
-        ai_reply = call_gemini_smart(user_msg, api_key)
+        ai_reply = call_gemini_smart(user_msg, api_key, req.history, scan_context_text=scan_ctx_text)
         if ai_reply:
             print("[+] Đã trả lời thông minh qua Gemini API thành công!")
             return ChatResponse(reply=ai_reply)

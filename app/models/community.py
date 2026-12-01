@@ -1,5 +1,5 @@
 from datetime import datetime
-from sqlalchemy import Column, Integer, String, Text, ForeignKey, DateTime
+from sqlalchemy import Column, Integer, String, Text, ForeignKey, DateTime, Boolean
 from sqlalchemy.orm import relationship
 from app.core.database import Base
 
@@ -28,6 +28,13 @@ class CommunityStory(Base):
     moderation_notes = Column(Text, nullable=True)
     
     upvotes = Column(Integer, default=0)                  # Số lượt người dùng đánh giá hữu ích
+    # Nguồn bài viết: nguoi_dung (người dùng gửi) | du_lieu_mo (bộ dữ liệu mở) | admin (dữ liệu mẫu)
+    nguon = Column(String(30), default="nguoi_dung", index=True)
+    # Bài đã được cộng vào danh sách đen khi duyệt chưa (để từ chối lại thì trừ đúng lượt đã cộng)
+    da_them_dsd = Column(Boolean, default=False)
+    # Báo cáo gửi từ trang /bao-cao: email người báo (chỉ quản trị viên thấy) và ảnh bằng chứng (JSON tên file)
+    email_nguoi_bao = Column(String(120), nullable=True)
+    anh_bang_chung = Column(Text, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, index=True)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 

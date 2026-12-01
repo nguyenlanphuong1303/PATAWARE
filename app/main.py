@@ -1,10 +1,16 @@
 import os
+from dotenv import load_dotenv
+
+# Nạp .env vào biến môi trường để các dịch vụ đọc bằng os.getenv cũng nhận được cấu hình
+load_dotenv()
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 
 from app.core.config import settings
+from app.core.auto_migrate import chay_migrate
 from app.core.database import engine, Base, SessionLocal
 from app.core.security import get_password_hash
 from app.api.v1.router import api_router
@@ -12,9 +18,15 @@ from app.models.user import User
 from app.models.blacklist import WhitelistBrand, Blacklist
 from app.models.quiz import QuizQuestion, QuizOption
 from app.models.community import CommunityStory
+from app.models.report import ScamReport  # noqa: F401  (đăng ký bảng scam_reports)
+from sqlalchemy import inspect, text
 
 # Tự động tạo các bảng cơ sở dữ liệu nếu chưa tồn tại
 Base.metadata.create_all(bind=engine)
+
+
+# Bổ sung cột mới cho CSDL cũ và điền nguồn dữ liệu (xem app/core/auto_migrate.py)
+chay_migrate(engine)
 
 # Khởi tạo ứng dụng FastAPI với thông tin cấu hình
 app = FastAPI(
@@ -39,7 +51,13 @@ def seed_data():
     db = SessionLocal()
     try:
         # 1. Khởi tạo tài khoản Quản trị viên và người dùng mẫu nếu chưa có
-        if db.query(User).count() == 0:
+        # Tài khoản mẫu (mật khẩu công khai) CHỈ tạo ở môi trường phát triển.
+        # Production: admin được tạo bởi ensure_admin_account() từ ADMIN_PASSWORD trong .env.
+        if settings.is_production:
+            if not (settings.ADMIN_PASSWORD or "").strip():
+                print("[!] Production: chưa đặt ADMIN_PASSWORD nên không có tài khoản quản trị nào được tạo.")
+        elif db.query(User).count() == 0:
+            print("[!] Development: tạo tài khoản mẫu admin/admin123 và demo_user/user123 (KHÔNG dùng ở production).")
             admin_user = User(
                 username="admin",
                 email="admin@pataware.vn",
@@ -93,36 +111,23 @@ def seed_data():
         # 3. Nạp dữ liệu danh sách đen (Blacklist) các đối tượng lừa đảo phổ biến
         if db.query(Blacklist).count() == 0:
             sample_blacklists = [
-                Blacklist(type="domain", value="vietc0mbank-portal.xyz", reason="Giả mạo ngân hàng Vietcombank đánh cắp mã Smart OTP", report_count=84, severity="critical"),
-                Blacklist(type="domain", value="mbbank-online-support.site", reason="Mạo danh MBBank lừa nâng hạn mức thẻ tín dụng", report_count=63, severity="critical"),
-                Blacklist(type="domain", value="vneid-dinhdanh-gov.top", reason="Giả mạo ứng dụng VNeID phát tán mã độc chiếm quyền điện thoại", report_count=58, severity="critical"),
-                Blacklist(type="domain", value="shopee-trungthuong.top", reason="Bẫy trúng thưởng xe SH mạo danh Shopee yêu cầu nộp thuế phí cọc", report_count=47, severity="critical"),
-                Blacklist(type="bank_account", value="1029384756", bank_name="Techcombank", owner_name="NGUYEN VAN A", reason="Tài khoản nhận tiền lừa đảo tuyển CTV làm nhiệm vụ giật đơn Shopee", report_count=79, severity="critical"),
-                Blacklist(type="bank_account", value="998877665544", bank_name="MBBank", owner_name="TRAN VAN B", reason="Nhận tiền cọc mua xe máy, điện thoại giá rẻ sau đó chặn liên lạc", report_count=54, severity="high"),
-                Blacklist(type="bank_account", value="0381000998877", bank_name="Vietcombank", owner_name="LE THI C", reason="Dụ dỗ nạn nhân nạp tiền tham gia sàn giao dịch tài chính nhị phân", report_count=48, severity="critical"),
-                Blacklist(type="phone", value="0879654321", reason="Mạo danh cán bộ điều tra Bộ Công an đe dọa lệnh bắt giam rửa tiền", report_count=92, severity="critical"),
-                Blacklist(type="phone", value="0912345678", reason="Giả mạo nhân viên nhà mạng dọa khóa SIM sau 2 giờ nếu không cập nhật CCCD", report_count=65, severity="high"),
-                Blacklist(type="phone", value="0865998877", reason="Tự xưng nhân viên ngân hàng hỗ trợ rút tiền mặt thẻ tín dụng phí 0 đồng", report_count=44, severity="high")
+                Blacklist(type="domain", value="vietc0mbank-portal.xyz", reason="Giả mạo ngân hàng Vietcombank đánh cắp mã Smart OTP", report_count=84, severity="critical", nguon="admin"),
+                Blacklist(type="domain", value="mbbank-online-support.site", reason="Mạo danh MBBank lừa nâng hạn mức thẻ tín dụng", report_count=63, severity="critical", nguon="admin"),
+                Blacklist(type="domain", value="vneid-dinhdanh-gov.top", reason="Giả mạo ứng dụng VNeID phát tán mã độc chiếm quyền điện thoại", report_count=58, severity="critical", nguon="admin"),
+                Blacklist(type="domain", value="shopee-trungthuong.top", reason="Bẫy trúng thưởng xe SH mạo danh Shopee yêu cầu nộp thuế phí cọc", report_count=47, severity="critical", nguon="admin"),
+                Blacklist(type="bank_account", value="1029384756", bank_name="Techcombank", owner_name="NGUYEN VAN A", reason="Tài khoản nhận tiền lừa đảo tuyển CTV làm nhiệm vụ giật đơn Shopee", report_count=79, severity="critical", nguon="admin"),
+                Blacklist(type="bank_account", value="998877665544", bank_name="MBBank", owner_name="TRAN VAN B", reason="Nhận tiền cọc mua xe máy, điện thoại giá rẻ sau đó chặn liên lạc", report_count=54, severity="high", nguon="admin"),
+                Blacklist(type="bank_account", value="0381000998877", bank_name="Vietcombank", owner_name="LE THI C", reason="Dụ dỗ nạn nhân nạp tiền tham gia sàn giao dịch tài chính nhị phân", report_count=48, severity="critical", nguon="admin"),
+                Blacklist(type="phone", value="0879654321", reason="Mạo danh cán bộ điều tra Bộ Công an đe dọa lệnh bắt giam rửa tiền", report_count=92, severity="critical", nguon="admin"),
+                Blacklist(type="phone", value="0912345678", reason="Giả mạo nhân viên nhà mạng dọa khóa SIM sau 2 giờ nếu không cập nhật CCCD", report_count=65, severity="high", nguon="admin"),
+                Blacklist(type="phone", value="0865998877", reason="Tự xưng nhân viên ngân hàng hỗ trợ rút tiền mặt thẻ tín dụng phí 0 đồng", report_count=44, severity="high", nguon="admin")
             ]
             db.add_all(sample_blacklists)
             db.commit()
 
-        # 4. Nạp ngân hàng câu hỏi tình huống trắc nghiệm nếu chưa có
-        if db.query(QuizQuestion).count() == 0:
-            from app.api.v1.endpoints.quiz import SEED_QUESTIONS
-            for q_data in SEED_QUESTIONS:
-                q = QuizQuestion(
-                    category=q_data.get("category", "general"),
-                    scenario_title=q_data["scenario_title"],
-                    scenario_description=q_data["scenario_description"],
-                    explanation=q_data["explanation"],
-                    difficulty=q_data.get("difficulty", "medium")
-                )
-                db.add(q)
-                db.flush()
-                for opt_text, is_corr in q_data["options"]:
-                    db.add(QuizOption(question_id=q.id, option_text=opt_text, is_correct=is_corr))
-            db.commit()
+        # 4. Nạp (bổ sung) ngân hàng câu hỏi tình huống trắc nghiệm
+        from app.api.v1.endpoints.quiz import seed_missing_questions
+        seed_missing_questions(db)
 
         # 5. Nạp bài viết cảnh báo cộng đồng mẫu
         if db.query(CommunityStory).count() == 0:
@@ -138,6 +143,7 @@ def seed_data():
                     reported_scammer_bank="Techcombank: [STK ĐÃ ĐƯỢC CHE MỜ]",
                     loss_amount="50.000.000 VNĐ",
                     status="approved",
+                    nguon="admin",
                     upvotes=42
                 ),
                 CommunityStory(
@@ -148,6 +154,7 @@ def seed_data():
                     scam_type="impersonation",
                     loss_amount="0 VNĐ (Ngăn chặn kịp)",
                     status="approved",
+                    nguon="admin",
                     upvotes=35
                 )
             ]
@@ -162,6 +169,42 @@ def seed_data():
 
 # Thực hiện nạp dữ liệu mẫu khi khởi động
 seed_data()
+
+
+def ensure_admin_account():
+    """
+    Nếu .env có ADMIN_PASSWORD: đảm bảo tài khoản ADMIN_USERNAME tồn tại, có quyền admin
+    và mật khẩu đúng như .env (để không phải dùng mật khẩu mặc định admin123).
+    """
+    password = (settings.ADMIN_PASSWORD or "").strip()
+    if not password:
+        return
+    if settings.is_production and len(password) < 8:
+        raise RuntimeError("ADMIN_PASSWORD quá ngắn (cần >= 8 ký tự) khi chạy production.")
+    from app.core.security import verify_password
+    username = (settings.ADMIN_USERNAME or "admin").strip()
+    db = SessionLocal()
+    try:
+        user = db.query(User).filter(User.username == username).first()
+        if not user:
+            db.add(User(username=username, email=f"{username}@pataware.local", full_name="Quản trị viên",
+                        hashed_password=get_password_hash(password), role="admin", is_active=True))
+            print(f"[*] Đã tạo tài khoản quản trị '{username}' theo .env")
+        else:
+            user.role = "admin"
+            user.is_active = True
+            if not verify_password(password, user.hashed_password):
+                user.hashed_password = get_password_hash(password)
+                print(f"[*] Đã cập nhật mật khẩu tài khoản quản trị '{username}' theo .env")
+        db.commit()
+    except Exception as e:
+        db.rollback()
+        print(f"[!] Không thể đồng bộ tài khoản quản trị: {e}")
+    finally:
+        db.close()
+
+
+ensure_admin_account()
 
 # Gắn kết các tuyến đường API (Router) v1
 app.include_router(api_router, prefix="/api/v1")
@@ -184,6 +227,41 @@ def read_root():
         "docs": "/docs",
         "api_v1": "/api/v1"
     }
+
+
+@app.get("/trac-nghiem")
+def quiz_page():
+    """Trang riêng: Trắc nghiệm nhận diện thủ đoạn lừa đảo."""
+    return FileResponse(os.path.join(static_dir, "quiz.html"))
+
+
+@app.get("/ket-qua")
+def result_page():
+    """Trang riêng hiển thị kết quả kiểm tra (dữ liệu do trang chủ lưu trong sessionStorage của trình duyệt)."""
+    return FileResponse(os.path.join(static_dir, "ket-qua.html"))
+
+
+@app.get("/khieu-nai")
+def complaint_page():
+    """Trang Khiếu nại đánh giá (dành cho người bị cảnh báo nhầm)."""
+    return FileResponse(os.path.join(static_dir, "khieu-nai.html"))
+
+
+@app.get("/bao-cao")
+def report_page():
+    """Trang riêng: Tố cáo lừa đảo & Khiếu nại đánh giá sai (do Quản trị viên duyệt)."""
+    return FileResponse(os.path.join(static_dir, "report.html"))
+
+
+@app.get("/admin")
+def admin_page():
+    """Trang quản trị: kiểm duyệt bài viết, xử lý báo cáo, quản lý danh sách đen."""
+    return FileResponse(os.path.join(static_dir, "admin.html"))
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    return FileResponse(os.path.join(static_dir, "favicon.svg"), media_type="image/svg+xml")
 
 
 @app.get("/script.js")

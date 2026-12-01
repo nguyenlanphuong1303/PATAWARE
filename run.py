@@ -1,5 +1,13 @@
 # File khởi động chính của hệ thống Pataware
+import sys
 import uvicorn
+
+# Đảm bảo in được tiếng Việt trên mọi terminal Windows (tránh lỗi UnicodeEncodeError)
+for stream in (sys.stdout, sys.stderr):
+    try:
+        stream.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
 from app.core.config import settings
 
 if __name__ == "__main__":

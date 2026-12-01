@@ -89,3 +89,99 @@ class PiiRedactor:
         redacted = cls.BANK_ACC_PATTERN.sub(bank_sub, redacted)
 
         return redacted, redacted_entities
+
+    @classmethod
+    def redact_numbered(cls, text: str) -> Tuple[str, Dict[str, str], List[Dict[str, Any]]]:
+        """
+        Bóc tách và che mờ thông tin cá nhân bằng các nhãn đánh số:
+        [SĐT_1], [STK_1], [CCCD_1], [EMAIL_1].
+        
+        Trả về:
+            Tuple[văn_bản_đã_che, bảng_ánh_xạ_token_sang_gốc, danh_sách_vị_trí_thay_thế]
+            - bảng_ánh_xạ: {"[SĐT_1]": "0987654321", ...}
+            - danh_sách_vị_trí: [{token, original, start_orig, end_orig, start_red, end_red}]
+        """
+        if not text:
+            return "", {}, []
+
+        # Thu thập toàn bộ match với vị trí trong văn bản gốc
+        matches = []
+
+        for m in cls.CCCD_PATTERN.finditer(text):
+            matches.append({"type": "CCCD", "start": m.start(), "end": m.end(), "original": m.group(0)})
+
+        for m in cls.VN_PHONE_PATTERN.finditer(text):
+            matches.append({"type": "SĐT", "start": m.start(), "end": m.end(), "original": m.group(0)})
+
+        for m in cls.EMAIL_PATTERN.finditer(text):
+            matches.append({"type": "EMAIL", "start": m.start(), "end": m.end(), "original": m.group(0)})
+
+        for m in cls.BANK_ACC_PATTERN.finditer(text):
+            # Chỉ che phần số tài khoản, giữ lại tiền tố như 'stk:', 'tài khoản'
+            prefix = m.group(0).split(m.group(1))[0]
+            val = m.group(1)
+            val_start = m.start() + len(prefix)
+            matches.append({"type": "STK", "start": val_start, "end": val_start + len(val), "original": val})
+
+        # Sắp xếp theo vị trí xuất hiện trong text
+        matches.sort(key=lambda x: x["start"])
+
+        # Lọc bỏ các match bị chồng chéo
+        filtered_matches = []
+        last_end = -1
+        for m in matches:
+            if m["start"] >= last_end:
+                filtered_matches.append(m)
+                last_end = m["end"]
+
+        # Đánh số nhãn theo loại
+        type_counters = {"CCCD": 0, "SĐT": 0, "EMAIL": 0, "STK": 0}
+        token_map = {}
+        replacement_records = []
+
+        result_parts = []
+        curr_orig_pos = 0
+        curr_red_pos = 0
+
+        for m in filtered_matches:
+            # Đoạn văn bản giữa các match
+            prefix_chunk = text[curr_orig_pos:m["start"]]
+            result_parts.append(prefix_chunk)
+            curr_red_pos += len(prefix_chunk)
+
+            t = m["type"]
+            type_counters[t] = type_counters.get(t, 0) + 1
+            token = f"[{t}_{type_counters[t]}]"
+            token_map[token] = m["original"]
+
+            start_red = curr_red_pos
+            end_red = curr_red_pos + len(token)
+
+            replacement_records.append({
+                "token": token,
+                "original": m["original"],
+                "type": t,
+                "start_orig": m["start"],
+                "end_orig": m["end"],
+                "start_red": start_red,
+                "end_red": end_red,
+            })
+
+            result_parts.append(token)
+            curr_red_pos = end_red
+            curr_orig_pos = m["end"]
+
+        # Đoạn văn bản còn lại sau match cuối
+        suffix_chunk = text[curr_orig_pos:]
+        result_parts.append(suffix_chunk)
+        redacted_text = "".join(result_parts)
+
+        return redacted_text, token_map, replacement_records
+
+    @classmethod
+    def restore_numbered(cls, redacted_text: str, token_map: Dict[str, str]) -> str:
+        """Khôi phục văn bản từ các nhãn đánh số về văn bản gốc."""
+        restored = redacted_text
+        for token, original in token_map.items():
+            restored = restored.replace(token, original)
+        return restored

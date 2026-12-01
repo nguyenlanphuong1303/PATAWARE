@@ -9,12 +9,38 @@ try:
 except ImportError:
     pytesseract = None
 
-try:
-    import google.generativeai as genai
-except ImportError:
-    genai = None
+from app.services import gemini_client
 
 from app.core.config import settings
+
+
+def configure_tesseract() -> bool:
+    """Tìm tesseract.exe: ưu tiên TESSERACT_CMD trong .env, sau đó PATH, rồi các thư mục cài đặt mặc định trên Windows."""
+    if not pytesseract:
+        return False
+    import shutil
+    candidates = [
+        settings.TESSERACT_CMD,
+        shutil.which("tesseract"),
+        r"C:\Program Files\Tesseract-OCR\tesseract.exe",
+        r"C:\Program Files (x86)\Tesseract-OCR\tesseract.exe",
+        os.path.expandvars(r"%LOCALAPPDATA%\Programs\Tesseract-OCR\tesseract.exe"),
+    ]
+    for c in candidates:
+        if c and os.path.isfile(c):
+            pytesseract.pytesseract.tesseract_cmd = c
+            return True
+    return False
+
+
+TESSERACT_AVAILABLE = configure_tesseract()
+
+# Thư mục ngôn ngữ OCR đi kèm dự án (có tiếng Việt vie.traineddata); dùng khi bản cài Tesseract chỉ có tiếng Anh
+_PROJECT_TESSDATA = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "tessdata")
+if os.path.isfile(os.path.join(_PROJECT_TESSDATA, "vie.traineddata")):
+    # Dùng biến môi trường thay vì --tessdata-dir vì đường dẫn có dấu cách bị pytesseract xử lý sai trên Windows
+    os.environ["TESSDATA_PREFIX"] = _PROJECT_TESSDATA
+TESSDATA_CONFIG = ""
 
 
 class OcrService:
@@ -26,8 +52,8 @@ class OcrService:
 
     def __init__(self):
         # Thiết lập đường dẫn thực thi tesseract nếu người dùng cấu hình trong .env
-        if pytesseract and settings.TESSERACT_CMD:
-            pytesseract.pytesseract.tesseract_cmd = settings.TESSERACT_CMD
+        if pytesseract:
+            configure_tesseract()
 
     @staticmethod
     def clean_ocr_text(raw_text: str) -> str:
@@ -100,7 +126,7 @@ class OcrService:
                     image = image.convert("RGB")
 
                 try:
-                    raw_text = pytesseract.image_to_string(image, lang="vie+eng")
+                    raw_text = pytesseract.image_to_string(image, lang="vie+eng", config=TESSDATA_CONFIG)
                 except Exception:
                     raw_text = pytesseract.image_to_string(image)
 
@@ -109,41 +135,29 @@ class OcrService:
             except Exception:
                 raw_text = ""
 
-        # 2. Dự phòng thông minh bằng Gemini Vision API nếu Tesseract không cho kết quả
-        if (not raw_text or not raw_text.strip()) and genai and settings.GEMINI_API_KEY:
+        # 2. Dự phòng bằng Gemini Vision nếu Tesseract chưa cài hoặc không đọc được chữ
+        if (not raw_text or not raw_text.strip()) and gemini_client.is_configured():
             try:
-                from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeoutError
-                genai.configure(api_key=settings.GEMINI_API_KEY)
                 image = Image.open(io.BytesIO(image_bytes))
-                if image.mode in ("RGBA", "P"):
+                if image.mode in ("RGBA", "P", "LA"):
                     image = image.convert("RGB")
-
-                # Nén giảm kích thước ảnh nếu quá lớn (trên 1000px) để gửi API siêu tốc < 1s
-                if image.width > 1000 or image.height > 1000:
-                    image.thumbnail((1000, 1000))
-
-                def _call_gemini_vision(img):
-                    # Ưu tiên mô hình nhẹ và tốc độ cao nhất
-                    for m_name in ["models/gemini-3.8-flash", "models/gemini-2.5-pro", "gemini-1.5-flash", "models/gemini-flash-latest"]:
-                        try:
-                            g_model = genai.GenerativeModel(m_name)
-                            resp = g_model.generate_content([
-                                "Đọc và bóc tách chữ viết tiếng Việt, số điện thoại, STK, link trong ảnh (nếu không có thì trả về trống):",
-                                img
-                            ])
-                            txt = getattr(resp, "text", "").strip()
-                            if txt:
-                                return txt
-                        except Exception:
-                            continue
-                    return ""
-
-                with ThreadPoolExecutor(max_workers=1) as executor:
-                    future = executor.submit(_call_gemini_vision, image)
-                    res_text = future.result(timeout=3.5)  # Giới hạn tối đa 3.5 giây
-                    if res_text:
-                        raw_text = res_text
-                        source_engine = "gemini_vision"
+                # Nén ảnh lớn để gửi API nhanh hơn
+                if image.width > 1600 or image.height > 1600:
+                    image.thumbnail((1600, 1600))
+                buf = io.BytesIO()
+                image.save(buf, format="JPEG", quality=85)
+                res_text = gemini_client.generate(
+                    "Hãy chép lại CHÍNH XÁC toàn bộ chữ (tiếng Việt), số điện thoại, số tài khoản, đường link xuất hiện "
+                    "trong ảnh, giữ nguyên xuống dòng. Không giải thích, không thêm nội dung. Nếu ảnh không có chữ thì trả về chuỗi rỗng.",
+                    image_bytes=buf.getvalue(),
+                    image_mime="image/jpeg",
+                    temperature=0.0,
+                    max_output_tokens=2048,
+                    timeout=30,
+                )
+                if res_text:
+                    raw_text = res_text
+                    source_engine = "gemini_vision"
             except Exception:
                 pass
 

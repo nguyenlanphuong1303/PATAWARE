@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kết quả kiểm tra - PATAWARE</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+        <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+    <meta name="description" content="Pataware - Kiểm tra link, số điện thoại, số tài khoản, tin nhắn lừa đảo bằng AI và phân tích kỹ thuật mạng.">
+    <link rel="stylesheet" href="/static/style.css?v=2.5">
+</head>
+<body data-page="result" class="bg-slate-50 text-slate-800 min-h-screen antialiased selection:bg-cyan-100 selection:text-cyan-900">
+    <nav class="hero-nav sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center h-16 gap-4">
+            <a href="/#scanner" class="flex items-center space-x-3 shrink-0">
+                <div class="logo-glow w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center text-white">
+                    <i class="fa-solid fa-shield-halved text-xl"></i>
+                </div>
+                <div>
+                    <span class="text-xl font-extrabold tracking-tight bg-gradient-to-r from-cyan-600 via-sky-600 to-blue-700 bg-clip-text text-transparent">PATAWARE</span>
+                    <span class="text-[10px] uppercase tracking-widest text-cyan-600 hidden sm:block font-bold">Anti-Scam AI & Network Defense</span>
+                </div>
+            </a>
+            <div class="hidden lg:flex items-center gap-5 text-sm font-semibold">
+                <a href="/#scanner" class="text-slate-600 hover:text-cyan-600 transition-colors">Kiểm Tra</a>
+                <a href="/#stats" class="text-slate-600 hover:text-cyan-600 transition-colors">Xu Hướng</a>
+                <a href="/#community" class="text-slate-600 hover:text-cyan-600 transition-colors">Cộng Đồng</a>
+                <a href="/trac-nghiem" class="text-slate-600 hover:text-cyan-600 transition-colors">Trắc Nghiệm</a>
+                <a href="/#tips" class="text-slate-600 hover:text-cyan-600 transition-colors">Mẹo An Toàn</a>
+                <a href="/bao-cao" class="text-rose-600 hover:text-rose-700 transition-colors"><i class="fa-solid fa-flag mr-1"></i>Báo cáo lừa đảo</a>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="toggleMobileMenu()" class="lg:hidden w-10 h-10 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 flex items-center justify-center" aria-label="Mở menu">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+            </div>
+        </div>
+        <div id="mobileMenu" class="hidden lg:hidden border-t border-slate-200 bg-white px-4 py-3 shadow-lg">
+            <div class="grid grid-cols-2 gap-1 text-sm font-semibold">
+                <a href="/#scanner" class="px-3 py-2.5 rounded-lg hover:bg-slate-100 text-slate-700"><i class="fa-solid fa-magnifying-glass w-5 text-cyan-600"></i>Kiểm Tra</a>
+                <a href="/#stats" class="px-3 py-2.5 rounded-lg hover:bg-slate-100 text-slate-700"><i class="fa-solid fa-chart-pie w-5 text-cyan-600"></i>Xu Hướng</a>
+                <a href="/#community" class="px-3 py-2.5 rounded-lg hover:bg-slate-100 text-slate-700"><i class="fa-solid fa-users w-5 text-cyan-600"></i>Cộng Đồng</a>
+                <a href="/trac-nghiem" class="px-3 py-2.5 rounded-lg hover:bg-slate-100 text-slate-700"><i class="fa-solid fa-gamepad w-5 text-cyan-600"></i>Trắc Nghiệm</a>
+                <a href="/#tips" class="px-3 py-2.5 rounded-lg hover:bg-slate-100 text-slate-700"><i class="fa-solid fa-lightbulb w-5 text-cyan-600"></i>Mẹo An Toàn</a>
+                <a href="/bao-cao" class="px-3 py-2.5 rounded-lg hover:bg-rose-50 text-rose-600"><i class="fa-solid fa-flag w-5"></i>Báo cáo lừa đảo</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="bg-gradient-to-b from-sky-50/80 via-slate-50 to-slate-50 min-h-[60vh]">
+        <div class="max-w-5xl mx-auto px-4 pt-6 flex flex-wrap items-center justify-between gap-3">
+            <nav class="text-xs text-slate-500" aria-label="Breadcrumb"><a href="/" class="hover:text-cyan-700"><i class="fa-solid fa-house mr-1"></i>Trang chủ</a><span class="mx-2">/</span><span class="text-slate-700 font-semibold">Kết quả kiểm tra</span></nav>
+            <a href="/#scanner" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-slate-300 hover:border-cyan-500 hover:text-cyan-700 text-sm font-bold text-slate-700 shadow-sm transition-colors">
+                <i class="fa-solid fa-arrow-left"></i>Kiểm tra nội dung khác
+            </a>
+        </div>
+
+        <!-- Vùng hiển thị báo cáo kết quả (giữ id như trang chủ để script.js dùng chung) -->
+        <section class="px-4 pb-12">
+            <div id="scanResultWrap" class="max-w-5xl mx-auto">
+                <div id="scanResultArea" class="hidden mt-6"></div>
+            </div>
+            <div id="resultEmpty" class="hidden max-w-xl mx-auto mt-10 text-center bg-white border border-slate-200 rounded-3xl p-8 shadow-sm">
+                <div class="w-14 h-14 mx-auto rounded-2xl bg-cyan-50 text-cyan-600 flex items-center justify-center text-2xl mb-4"><i class="fa-solid fa-magnifying-glass"></i></div>
+                <h1 class="text-xl font-extrabold text-slate-900">Chưa có kết quả</h1>
+                <p class="text-sm text-slate-500 mt-2">Hãy nhập nội dung cần kiểm tra (đường link, số điện thoại, số tài khoản, tin nhắn hoặc ảnh chụp màn hình).</p>
+                <a href="/#scanner" class="mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-white font-bold text-sm shadow-lg shadow-cyan-500/25">
+                    <i class="fa-solid fa-shield-virus"></i>Đi tới ô kiểm tra
+                </a>
+            </div>
+        </section>
+    </main>
+
+    <div id="imageLightboxModal" class="fixed inset-0 z-50 hidden bg-slate-900/85 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target === this) window.closeImageModal()">
+                                <div class="relative max-w-4xl max-h-[90vh] bg-white rounded-2xl shadow-2xl p-4 overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-200 w-full">
+                                    <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+                                        <h4 class="text-sm font-bold text-slate-900 flex items-center gap-2 truncate pr-2">
+                                            <i class="fa-solid fa-image text-cyan-600 flex-shrink-0"></i>
+                                            <span id="lightboxTitle" class="truncate">Xem Trước Ảnh Đính Kèm</span>
+                                        </h4>
+                                        <div class="flex items-center gap-2 flex-shrink-0">
+                                            <span id="lightboxCounter" class="text-xs text-slate-500 font-semibold px-2 py-0.5 bg-slate-100 rounded-md">1 / 1</span>
+                                            <button type="button" onclick="window.closeImageModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer">
+                                                <i class="fa-solid fa-xmark text-lg"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="relative overflow-hidden mt-3 max-h-[75vh] min-h-[250px] flex items-center justify-center bg-slate-950/5 rounded-xl p-2 select-none">
+                                        <!-- Nút ảnh trước (Previous) -->
+                                        <button id="lightboxPrevBtn" type="button" onclick="window.lightboxPrev()" class="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-slate-900/60 hover:bg-slate-900/90 text-white flex items-center justify-center shadow-lg transition-all cursor-pointer z-10" title="Ảnh trước (phím mũi tên trái)">
+                                            <i class="fa-solid fa-chevron-left text-sm"></i>
+                                        </button>
+                                        <!-- Ảnh đầy đủ -->
+                                        <img id="imageLightboxImg" src="" alt="Ảnh đầy đủ" class="max-w-full max-h-[70vh] object-contain rounded-lg shadow-sm" />
+                                        <!-- Nút ảnh kế tiếp (Next) -->
+                                        <button id="lightboxNextBtn" type="button" onclick="window.lightboxNext()" class="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-slate-900/60 hover:bg-slate-900/90 text-white flex items-center justify-center shadow-lg transition-all cursor-pointer z-10" title="Ảnh tiếp theo (phím mũi tên phải)">
+                                            <i class="fa-solid fa-chevron-right text-sm"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+    <!-- Modal: Tố cáo / Báo kết quả sai -->
+    <div id="reportModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[60] flex items-center justify-center p-4 hidden" onclick="if(event.target===this) closeModal('reportModal')">
+        <form onsubmit="submitReport(event)" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
+            <div class="flex justify-between items-start mb-1">
+                <h3 id="reportModalTitle" class="font-bold text-lg text-slate-900">Tố cáo đối tượng lừa đảo</h3>
+                <button type="button" onclick="closeModal('reportModal')" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <p id="reportModalHint" class="text-xs text-slate-500 mb-4"></p>
+            <input type="hidden" id="reportType" value="scam">
+            <input type="hidden" id="reportSystemLevel" value="">
+            <div class="space-y-3">
+                <div id="complaintKindWrap" class="hidden">
+                    <span class="text-xs font-semibold text-slate-600 block mb-1">Nội dung khiếu nại *</span>
+                    <div class="grid grid-cols-1 gap-2">
+                        <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer has-[:checked]:border-amber-500 has-[:checked]:bg-amber-50">
+                            <input type="radio" name="complaintKind" value="false_positive" class="mt-1 accent-amber-600" onchange="onComplaintKindChange()">
+                            <span class="text-sm"><strong class="text-slate-900">Bị đánh giá nguy hiểm nhầm</strong><span class="block text-xs text-slate-500">Website / số điện thoại hợp pháp nhưng bị cảnh báo hoặc nằm trong danh sách đen</span></span>
+                        </label>
+                        <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer has-[:checked]:border-amber-500 has-[:checked]:bg-amber-50">
+                            <input type="radio" name="complaintKind" value="false_negative" class="mt-1 accent-amber-600" onchange="onComplaintKindChange()">
+                            <span class="text-sm"><strong class="text-slate-900">Hệ thống bỏ sót lừa đảo</strong><span class="block text-xs text-slate-500">Đây là lừa đảo nhưng Pataware lại báo an toàn</span></span>
+                        </label>
+                    </div>
+                </div>
+                <div>
+                    <label for="reportTargetType" class="text-xs font-semibold text-slate-600 block mb-1">Loại đối tượng</label>
+                    <select id="reportTargetType" onchange="onReportTargetChange()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-cyan-500">
+                        <option value="phone">Số điện thoại</option>
+                        <option value="bank_account">Tài khoản ngân hàng</option>
+                        <option value="url">Website / Đường link</option>
+                        <option value="text">Tin nhắn / Đoạn chat</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="reportValue" class="text-xs font-semibold text-slate-600 block mb-1">Giá trị *</label>
+                    <input id="reportValue" required maxlength="500" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-mono focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20">
+                </div>
+                <div id="reportBankWrap" class="hidden">
+                    <label for="reportBankName" class="text-xs font-semibold text-slate-600 block mb-1">Ngân hàng</label>
+                    <input id="reportBankName" maxlength="100" placeholder="VD: Techcombank" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-cyan-500">
+                </div>
+                <div>
+                    <label for="reportDescription" id="reportDescLabel" class="text-xs font-semibold text-slate-600 block mb-1">Mô tả</label>
+                    <textarea id="reportDescription" rows="3" maxlength="2000" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"></textarea>
+                </div>
+                <div>
+                    <label for="reportEmail" class="text-xs font-semibold text-slate-600 block mb-1">Email liên hệ <span class="font-normal text-slate-400">(không bắt buộc - để nhận phản hồi)</span></label>
+                    <input id="reportEmail" type="email" maxlength="120" placeholder="ban@example.com" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-cyan-500">
+                </div>
+                <p id="reportError" class="hidden text-sm text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
+            </div>
+            <div class="mt-5 flex justify-end gap-3">
+                <button type="button" onclick="closeModal('reportModal')" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Hủy</button>
+                <button type="submit" id="reportSubmitBtn" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-rose-600 hover:bg-rose-700 text-white disabled:opacity-60">Gửi báo cáo</button>
+            </div>
+        </form>
+    </div>
+
+    <footer class="border-t border-slate-200 bg-white mt-8">
+        <div class="max-w-7xl mx-auto px-4 py-10 grid grid-cols-1 md:grid-cols-3 gap-8 text-sm">
+            <div>
+                <div class="flex items-center gap-2 mb-3">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center text-white"><i class="fa-solid fa-shield-halved"></i></div>
+                    <span class="text-lg font-extrabold text-slate-900">PATAWARE</span>
+                </div>
+                <p class="text-slate-500 leading-relaxed">Nền tảng phát hiện và cảnh báo lừa đảo trực tuyến, kết hợp AI (LLM &amp; OCR), phân tích kỹ thuật tầng mạng và sức mạnh cộng đồng.</p>
+            </div>
+            <div>
+                <h4 class="font-bold text-slate-900 mb-3">Liên kết hữu ích</h4>
+                <ul class="space-y-2 text-slate-600">
+                    <li><a href="https://canhbao.khonggianmang.gov.vn" target="_blank" rel="noopener" class="hover:text-cyan-700"><i class="fa-solid fa-arrow-up-right-from-square text-xs mr-1.5 text-slate-400"></i>Cổng cảnh báo an toàn thông tin</a></li>
+                    <li><a href="https://chongluadao.vn" target="_blank" rel="noopener" class="hover:text-cyan-700"><i class="fa-solid fa-arrow-up-right-from-square text-xs mr-1.5 text-slate-400"></i>Dự án Chống Lừa Đảo</a></li>
+                    <li><a href="/bao-cao" class="hover:text-cyan-700"><i class="fa-solid fa-flag text-xs mr-1.5 text-slate-400"></i>Báo cáo lừa đảo</a></li>
+                    <li><a href="/khieu-nai" class="hover:text-cyan-700"><i class="fa-solid fa-scale-balanced text-xs mr-1.5 text-slate-400"></i>Gửi khiếu nại (bị cảnh báo nhầm)</a></li>
+                    <li><a href="/docs" target="_blank" class="hover:text-cyan-700"><i class="fa-solid fa-code text-xs mr-1.5 text-slate-400"></i>Tài liệu API (Swagger)</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="font-bold text-slate-900 mb-3">Đường dây nóng khẩn cấp</h4>
+                <ul class="space-y-2 text-slate-600">
+                    <li><i class="fa-solid fa-phone text-rose-500 w-5"></i><strong class="text-slate-900">113</strong> - Cảnh sát / Công an</li>
+                    <li><i class="fa-solid fa-phone-slash text-amber-500 w-5"></i><strong class="text-slate-900">156</strong> - Phản ánh cuộc gọi rác, lừa đảo</li>
+                    <li><i class="fa-solid fa-building-columns text-cyan-600 w-5"></i>Tổng đài in trên mặt sau thẻ ngân hàng của bạn</li>
+                </ul>
+            </div>
+        </div>
+        <div class="border-t border-slate-100 py-4 text-center text-xs text-slate-400">Bản quyền © PATAWARE 2026</div>
+    </footer>
+
+    <script src="/static/auth.js?v=2.4"></script>
+    <script src="/static/script.js?v=2.7"></script>
+    <script src="/static/chat-widget.js?v=2"></script>
+    <script>
+    // Hiện kết quả do trang chủ lưu trong sessionStorage (không bịa kết quả mẫu)
+    document.addEventListener('DOMContentLoaded', function () {
+        document.title = 'Kết quả kiểm tra - PATAWARE';
+        let saved = null;
+        try { saved = JSON.parse(sessionStorage.getItem('pw_last_result') || 'null'); } catch (e) { saved = null; }
+        const area = document.getElementById('scanResultArea');
+        if (!saved || !saved.data) {
+            document.getElementById('resultEmpty').classList.remove('hidden');
+            return;
+        }
+        const data = saved.data;
+        window.scannedImagesList = Array.isArray(saved.images) ? saved.images : [];
+        window.currentPreviewUrl = window.scannedImagesList.length ? window.scannedImagesList[0].url : null;
+        window.currentScanType = data.input_type;
+        window.lastScanContent = saved.content || data.target || '';
+        area.classList.remove('hidden');
+        window.renderScanResult(data);
+        window.scrollTo(0, 0);
+    });
+    </script>
+</body>
+</html>

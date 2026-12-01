@@ -125,4 +125,25 @@
     if (check.is_suspicious || check.is_danger) {
         injectWarningBanner(check.badge, check.reason);
     }
+
+    // 3. Quét nội dung trang để bắt web cờ bạc / 18+ có tên miền trông bình thường.
+    // Chỉ gửi văn bản thô; việc kết luận và chặn do background.js quyết định.
+    function quetNoiDungTrang() {
+        try {
+            if (!window.PatawareDetector || window.top !== window) return;
+            const meta = (n) => (document.querySelector(`meta[name="${n}"]`) || {}).content || "";
+            const rating = meta("rating") + " " + meta("RATING");
+            const text = [document.title, meta("description"), meta("keywords"),
+                (document.body ? document.body.innerText : "").slice(0, 6000)].join(" ");
+            const r = window.PatawareDetector.checkPageText(text, rating);
+            if (r) {
+                chrome.runtime.sendMessage({ action: "PAGE_CONTENT_FLAG", category: r.category, text: text, rating: rating });
+            }
+        } catch (e) { /* bỏ qua */ }
+    }
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", () => setTimeout(quetNoiDungTrang, 800));
+    } else {
+        setTimeout(quetNoiDungTrang, 800);
+    }
 })();

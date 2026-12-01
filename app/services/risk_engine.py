@@ -1,5 +1,6 @@
 import re
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, List
+from concurrent.futures import ThreadPoolExecutor
 from sqlalchemy.orm import Session
 
 from app.models.blacklist import Blacklist
@@ -7,7 +8,8 @@ from app.services.url_analyzer import DeepUrlAnalyzer
 from app.services.ai_service import AiAnalysisService
 from app.services.threat_intel import ThreatIntelService
 from app.services.content_filter import ParentalControlFilter
-from app.schemas.scan import ScanResponse, RiskBreakdown, DomainAnalysisDetail
+from app.schemas.scan import ScanResponse, RiskBreakdown, DomainAnalysisDetail, SourceResult
+from app.services import extra_threat_sources
 
 
 class HybridRiskEngine:
@@ -40,12 +42,17 @@ class HybridRiskEngine:
             import tldextract
             target = cleaned_val if "://" in cleaned_val else f"https://{cleaned_val}"
             try:
+                from urllib.parse import unquote
                 parsed = urlparse(target)
                 netloc = (parsed.netloc or "").split(":")[0].strip().lower()
+                host = netloc[4:] if netloc.startswith("www.") else netloc
                 extracted = tldextract.extract(target)
                 reg_domain = (extracted.registered_domain or "").strip().lower()
+                # Link cụ thể (vd. zalo.me/123, facebook.com/trang-gia-mao): so khớp theo tên miền + đường dẫn
+                path = unquote(parsed.path or "").rstrip("/").lower()
+                host_path = f"{host}{path}" if path else ""
 
-                candidates = [c for c in [netloc, reg_domain] if c]
+                candidates = [c for c in dict.fromkeys([netloc, host, reg_domain, host_path]) if c]
                 if candidates:
                     matched = self.db.query(Blacklist).filter(
                         Blacklist.type.in_(["domain", "url"]),
@@ -81,15 +88,33 @@ class HybridRiskEngine:
         heuristic_score = 0.0
         domain_detail = None
 
+        is_link = input_type in ("url", "domain")
+        source_results: List[Dict[str, str]] = []
+        evidence_floor = 0.0  # Điểm tối thiểu khi nguồn bên ngoài có bằng chứng (chỉ tính nguồn có kết quả)
+
+        # Với đường link: tra các nguồn tình báo bên ngoài song song với các bước phân tích còn lại
+        intel_executor = intel_future = None
+        if is_link:
+            intel_executor = ThreadPoolExecutor(max_workers=1)
+            intel_future = intel_executor.submit(extra_threat_sources.check_all, cleaned_content, 5.0)
+
         # TẦNG 1: Đối soát Danh sách đen (Blacklist Check) & Threat Intelligence
         matched_bl = self.check_blacklist(cleaned_content, input_type)
+        if is_link:
+            source_results.append({
+                "name": "Danh sách đen PATAWARE",
+                "status": "flagged" if matched_bl else "clean",
+                "detail": ((matched_bl.reason or "Bị tố cáo lừa đảo")
+                           + (f" ({matched_bl.report_count} lượt tố cáo)" if matched_bl.report_count else "")
+                           if matched_bl else "Không có trong danh sách đen"),
+            })
         if matched_bl:
             blacklist_score = 100.0
             indicators.append(
                 f"Đã nằm trong DANH SÁCH ĐEN cảnh báo ({matched_bl.type}): {matched_bl.reason or 'Bị tố cáo lừa đảo nhiều lần'} (Lượt báo cáo: {matched_bl.report_count})"
             )
             recommendations.append("TUYỆT ĐỐI KHÔNG thực hiện giao dịch, chuyển tiền hoặc nhấn vào liên kết này.")
-        elif input_type in ("url", "domain") or (input_type == "text" and re.search(r'https?://[^\s]+', cleaned_content)):
+        elif input_type == "text" and re.search(r'https?://[^\s]+', cleaned_content):
             # Tra cứu thời gian thực đám mây từ Threat Intelligence (Chống Lừa Đảo / CyRadar)
             url_to_check = cleaned_content
             url_match = re.search(r'https?://[^\s]+', cleaned_content)
@@ -152,6 +177,33 @@ class HybridRiskEngine:
         for tactic in ai_res.get("tactics_detected", []):
             indicators.append(f"Dấu hiệu thao túng tâm lý: {tactic}")
 
+        # Gộp kết quả các nguồn bên ngoài. Chỉ nguồn có bằng chứng mới ảnh hưởng điểm số.
+        if intel_future is not None:
+            try:
+                external = intel_future.result(timeout=6)
+            except Exception:
+                external = []
+            finally:
+                intel_executor.shutdown(wait=False)
+            source_results.extend(external)
+            flagged = [r for r in external if r["status"] == "flagged"]
+            suspicious = [r for r in external if r["status"] == "suspicious"]
+            for r in flagged + suspicious:
+                label = "CẢNH BÁO" if r["status"] == "flagged" else "Nghi ngờ"
+                indicators.append(f"{label} từ {r['name']}: {r.get('detail') or ''}".rstrip(": "))
+            if flagged:
+                blacklist_score = max(blacklist_score, 95.0)
+                evidence_floor = 95.0 if len(flagged) >= 2 else 85.0
+                recommendations.append("TUYỆT ĐỐI KHÔNG truy cập, không cung cấp tài khoản hay thực hiện chuyển tiền theo trang web này.")
+                if not matched_bl:
+                    self._cache_to_blacklist(cleaned_content, input_type, flagged)
+            elif suspicious:
+                blacklist_score = max(blacklist_score, 55.0)
+                evidence_floor = 55.0
+            # Nguồn cảnh báo đứng đầu
+            order = {"flagged": 0, "suspicious": 1, "clean": 2}
+            source_results.sort(key=lambda r: order.get(r["status"], 9))
+
         # TẦNG 4: Bộ Lọc Diện Rộng & Bảo Vệ Trẻ Em (Parental Control: Cờ Bạc & Nội Dung Người Lớn 18+)
         parental_res = ParentalControlFilter.check_content_or_url(cleaned_content)
         if parental_res.get("is_flagged"):
@@ -180,6 +232,8 @@ class HybridRiskEngine:
                 # Đối với Văn bản / Tin nhắn chat: 70% AI Phân tích tâm lý + 30% Kỹ thuật/Luật
                 final_score = (ai_score * 0.70) + (tech_score * 0.30)
 
+        # Bằng chứng từ nguồn tình báo bên ngoài (trước đây bị bỏ qua nếu < 100 điểm)
+        final_score = max(final_score, evidence_floor)
         final_score = round(min(max(final_score, 0.0), 100.0), 1)
 
         # Phân loại mức độ rủi ro (Risk Level)
@@ -212,5 +266,25 @@ class HybridRiskEngine:
             breakdown=breakdown,
             domain_analysis=domain_detail,
             recommendations=list(dict.fromkeys(recommendations)),
-            scam_indicators=list(dict.fromkeys(indicators))
+            scam_indicators=list(dict.fromkeys(indicators)),
+            source_results=[SourceResult(**r) for r in source_results],
         )
+
+    def _cache_to_blacklist(self, content: str, input_type: str, flagged: List[Dict[str, str]]) -> None:
+        """Lưu tên miền bị nguồn quốc tế cảnh báo vào danh sách đen nội bộ (không bịa số lượt tố cáo)."""
+        try:
+            from app.services.site_report import get_host, registered_domain
+            domain = registered_domain(get_host(content)) or content
+            if self.db.query(Blacklist).filter(Blacklist.value == domain).first():
+                return
+            self.db.add(Blacklist(
+                type="domain",
+                value=domain[:255],
+                reason="; ".join(f"[{r['name']}] {r.get('detail') or ''}" for r in flagged)[:1000],
+                report_count=0,
+                severity="critical",
+                nguon="tinh_bao",
+            ))
+            self.db.commit()
+        except Exception:
+            self.db.rollback()

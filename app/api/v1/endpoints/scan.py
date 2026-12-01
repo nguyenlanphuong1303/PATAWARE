@@ -9,12 +9,19 @@ import re
 from app.schemas.scan import ScanRequest, ScanResponse, QuickCheckRequest, QuickCheckResponse, RiskBreakdown
 from app.services.risk_engine import HybridRiskEngine
 from app.services.ocr_service import OcrService
+from app.models.user import User
+from app.api.v1.endpoints.auth import get_optional_user, get_current_user
 
 router = APIRouter()
 
 
 @router.post("/inspect", response_model=ScanResponse)
-def inspect_target(request: Request, scan_req: ScanRequest, db: Session = Depends(get_db)):
+def inspect_target(
+    request: Request,
+    scan_req: ScanRequest,
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_user),
+):
     """
     Điểm cuối (Endpoint) kiểm tra rủi ro đa tầng:
     Đánh giá mức độ rủi ro của URL, Số điện thoại, Số tài khoản ngân hàng hoặc Tin nhắn văn bản.
@@ -45,10 +52,29 @@ def inspect_target(request: Request, scan_req: ScanRequest, db: Session = Depend
         is_homoglyph=is_homo,
         is_blacklist_matched=(result.breakdown.blacklist_score >= 100),
         ai_verdict=result.verdict_summary,
-        client_ip_hash=ip_hash
+        client_ip_hash=ip_hash,
+        user_id=current_user.id if current_user else None
     )
     db.add(log_entry)
     db.commit()
+    result.scan_id = log_entry.id
+
+    if scan_req.input_type in ("url", "domain"):
+        # Chụp ảnh trang web ở luồng nền (không làm chậm kết quả)
+        from app.services.screenshot_service import start_capture
+        start_capture(log_entry.id, scan_req.content)
+        # Lưu ngữ cảnh để trợ lý AI đọc được kết quả khi người dùng bấm "Hỏi AI về kết quả này"
+        from app.services.scan_context_store import scan_context_store
+        scan_context_store.save(f"url-{log_entry.id}", {
+            "input_type": scan_req.input_type,
+            "target": scan_req.content[:500],
+            "risk_score": result.risk_score,
+            "risk_level": result.risk_level,
+            "verdict_summary": result.verdict_summary,
+            "source_results": [r.model_dump() for r in result.source_results],
+            "indicators": result.scam_indicators,
+            "advice": result.recommendations,
+        })
 
     return result
 
@@ -149,7 +175,8 @@ async def inspect_image_ocr(
     file: Optional[UploadFile] = File(None),
     files: Optional[List[UploadFile]] = File(None),
     extra_text: Optional[str] = Form(None),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_user),
 ):
     """
     Điểm cuối kiểm tra bằng bóc tách hình ảnh (OCR):
@@ -230,7 +257,8 @@ async def inspect_image_ocr(
         risk_score=result.risk_score,
         risk_level=result.risk_level,
         ai_verdict=result.verdict_summary,
-        client_ip_hash=ip_hash
+        client_ip_hash=ip_hash,
+        user_id=current_user.id if current_user else None
     )
     db.add(log_entry)
     db.commit()
@@ -264,6 +292,12 @@ def quick_check_url(scan_req: QuickCheckRequest, db: Session = Depends(get_db)):
     parsed = urlparse(clean_url)
     domain = parsed.hostname or clean_url
     domain_lower = domain.lower()
+
+    # Tên không có dấu chấm (vd. "tiktok") không phải website công khai: trình duyệt đang đoán địa chỉ khi
+    # người dùng gõ từ khóa vào thanh địa chỉ, sau đó sẽ chuyển sang tìm kiếm -> không cảnh báo.
+    if "." not in domain_lower:
+        return QuickCheckResponse(url=clean_url, domain=domain, is_malicious=False, risk_score=0.0,
+                                  risk_level="SAFE", category="SAFE", reasons=[])
 
     reasons = []
     category = "SAFE"
@@ -353,3 +387,32 @@ def get_scan_history(limit: int = 10, db: Session = Depends(get_db)):
         for log in logs
     ]
 
+
+
+
+@router.get("/history/me")
+def get_my_scan_history(
+    limit: int = 30,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Lịch sử các lượt quét của chính người dùng đang đăng nhập (đồng bộ giữa các thiết bị)."""
+    logs = (
+        db.query(ScanLog)
+        .filter(ScanLog.user_id == current_user.id)
+        .order_by(ScanLog.created_at.desc())
+        .limit(min(max(limit, 1), 100))
+        .all()
+    )
+    return [
+        {
+            "id": log.id,
+            "input_type": log.input_type,
+            "raw_input": log.raw_input,
+            "risk_score": log.risk_score,
+            "risk_level": log.risk_level,
+            "ai_verdict": log.ai_verdict,
+            "created_at": log.created_at.strftime("%H:%M %d/%m/%Y") if log.created_at else None,
+        }
+        for log in logs
+    ]

@@ -7,947 +7,617 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <link rel="stylesheet" href="/static/style.css">
-    <link rel="stylesheet" href="style.css">
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+    <meta name="description" content="Pataware - Kiểm tra link, số điện thoại, số tài khoản, tin nhắn lừa đảo bằng AI và phân tích kỹ thuật mạng.">
+    <link rel="stylesheet" href="/static/style.css?v=2.5">
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen antialiased selection:bg-cyan-500 selection:text-white">
-    <nav class="border-b border-slate-200/80 bg-white/95 backdrop-blur-md sticky top-0 z-50 shadow-sm">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center h-16">
-            <div class="flex items-center space-x-3">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20 text-white">
+<body class="bg-slate-50 text-slate-800 min-h-screen antialiased selection:bg-cyan-100 selection:text-cyan-900">
+    <nav class="hero-nav sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center h-16 gap-4">
+            <a href="#scanner" class="flex items-center space-x-3 shrink-0">
+                <div class="logo-glow w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center text-white">
                     <i class="fa-solid fa-shield-halved text-xl"></i>
                 </div>
                 <div>
                     <span class="text-xl font-extrabold tracking-tight bg-gradient-to-r from-cyan-600 via-sky-600 to-blue-700 bg-clip-text text-transparent">PATAWARE</span>
-                    <span class="text-[10px] uppercase tracking-widest text-cyan-600 block font-bold">Anti-Scam AI & Network Defense</span>
+                    <span class="text-[10px] uppercase tracking-widest text-cyan-600 hidden sm:block font-bold">Anti-Scam AI & Network Defense</span>
                 </div>
+            </a>
+            <div class="hidden lg:flex items-center gap-5 text-sm font-semibold">
+                <a href="#scanner" class="text-slate-600 hover:text-cyan-600 transition-colors">Kiểm Tra</a>
+                <a href="#stats" class="text-slate-600 hover:text-cyan-600 transition-colors">Xu Hướng</a>
+                <a href="#community" class="text-slate-600 hover:text-cyan-600 transition-colors">Cộng Đồng</a>
+                <a href="/trac-nghiem" class="text-slate-600 hover:text-cyan-600 transition-colors">Trắc Nghiệm</a>
+                <a href="#tips" class="text-slate-600 hover:text-cyan-600 transition-colors">Mẹo An Toàn</a>
+                <a href="/bao-cao" class="text-rose-600 hover:text-rose-700 transition-colors"><i class="fa-solid fa-flag mr-1"></i>Báo cáo lừa đảo</a>
             </div>
-            <div class="flex items-center space-x-6 text-sm font-semibold">
-                <a href="#scanner" class="text-slate-600 hover:text-cyan-600 transition-colors">Kiểm Tra Rủi Ro</a>
-                <a href="#stats" class="text-slate-600 hover:text-cyan-600 transition-colors">Bản Đồ Xu Hướng</a>
-                <a href="#community" class="text-slate-600 hover:text-cyan-600 transition-colors">Góc Chia Sẻ</a>
-                <a href="#quiz" class="text-slate-600 hover:text-cyan-600 transition-colors">Trắc Nghiệm An Toàn</a>
-                <a href="/docs" target="_blank" class="px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-bold transition-all">
-                    <i class="fa-solid fa-code mr-1"></i> FastAPI Docs
-                </a>
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="toggleMobileMenu()" class="lg:hidden w-10 h-10 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 flex items-center justify-center" aria-label="Mở menu">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+            </div>
+        </div>
+        <div id="mobileMenu" class="hidden lg:hidden border-t border-slate-200 bg-white px-4 py-3 shadow-lg">
+            <div class="grid grid-cols-2 gap-1 text-sm font-semibold">
+                <a href="#scanner" class="px-3 py-2.5 rounded-lg hover:bg-slate-100 text-slate-700"><i class="fa-solid fa-magnifying-glass w-5 text-cyan-600"></i>Kiểm Tra</a>
+                <a href="#stats" class="px-3 py-2.5 rounded-lg hover:bg-slate-100 text-slate-700"><i class="fa-solid fa-chart-pie w-5 text-cyan-600"></i>Xu Hướng</a>
+                <a href="#community" class="px-3 py-2.5 rounded-lg hover:bg-slate-100 text-slate-700"><i class="fa-solid fa-users w-5 text-cyan-600"></i>Cộng Đồng</a>
+                <a href="/trac-nghiem" class="px-3 py-2.5 rounded-lg hover:bg-slate-100 text-slate-700"><i class="fa-solid fa-gamepad w-5 text-cyan-600"></i>Trắc Nghiệm</a>
+                <a href="#tips" class="px-3 py-2.5 rounded-lg hover:bg-slate-100 text-slate-700"><i class="fa-solid fa-lightbulb w-5 text-cyan-600"></i>Mẹo An Toàn</a>
+                <a href="/bao-cao" class="px-3 py-2.5 rounded-lg hover:bg-rose-50 text-rose-600"><i class="fa-solid fa-flag w-5"></i>Báo cáo lừa đảo</a>
             </div>
         </div>
     </nav>
 
-    <section id="scanner" class="py-12 px-4 max-w-5xl mx-auto">
-        <div class="text-center mb-10">
-            <h1 class="text-3xl md:text-5xl font-extrabold tracking-tight mb-4 leading-tight text-slate-900">
-                Phát hiện & Ngăn chặn <br class="hidden sm:inline"/>
-                <span class="bg-gradient-to-r from-cyan-600 via-sky-600 to-blue-700 bg-clip-text text-transparent">Lừa Đảo Trực Tuyến</span>
-            </h1>
-            <p class="text-slate-600 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
-                Kiểm tra tức thì đường dẫn URL, số tài khoản ngân hàng, số điện thoại, kịch bản thao túng tâm lý hoặc tải ảnh chụp màn hình.
-            </p>
+    <div class="hero-wrap">
+        <!-- Lớp nền: lưới chấm + quầng sáng + mạng lưới điểm nối -->
+        <div class="hero-bg" aria-hidden="true">
+            <div class="hero-grid"></div>
+            <div class="orb o1"></div>
+            <div class="orb o2"></div>
+            <div class="orb o3"></div>
+            <svg class="hero-net" xmlns="http://www.w3.org/2000/svg"></svg>
         </div>
+    <section id="scanner" class="relative px-4 pt-8 pb-12 sm:pt-14 border-b border-slate-200/70">
 
-        <div class="bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-8 shadow-xl shadow-slate-200/60">
-            <!-- Thanh tìm kiếm đa năng thông minh (Tất cả trong 1) -->
-            <div class="relative">
-                <div class="relative flex items-center">
-                    <i class="fa-solid fa-magnifying-glass absolute left-4 text-slate-400 text-base pointer-events-none"></i>
-                    <textarea id="scanInput" rows="3" 
-                           placeholder="Nhập đường dẫn URL, số tài khoản, số điện thoại, đoạn chat SMS hoặc tải ảnh/file..." 
-                           class="w-full bg-slate-50 border border-slate-300 rounded-xl py-3.5 pl-11 pr-36 text-sm focus:outline-none focus:border-cyan-600 focus:bg-white focus:ring-2 focus:ring-cyan-500/20 transition-all text-slate-900 placeholder-slate- resize-none leading-relaxed shadow-inner"></textarea>
+        <div class="relative max-w-6xl mx-auto">
+            <div class="grid grid-cols-1 lg:grid-cols-[1.08fr_0.92fr] items-center gap-10">
+                <div class="text-center lg:text-left">
+                    <span class="live-badge inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-cyan-800 text-xs font-bold tracking-wide">
+                        <span class="relative flex w-2 h-2"><span class="pulse-ring absolute inline-flex w-full h-full rounded-full bg-emerald-500"></span><span class="relative inline-flex w-2 h-2 rounded-full bg-emerald-500"></span></span>
+                        Giám sát tự động 24/7 · AI + Phân tích kỹ thuật mạng
+                    </span>
+                    <h1 class="hero-title mt-4 text-3xl sm:text-5xl lg:text-5xl font-extrabold text-slate-900">
+                        Kiểm tra trước khi <br class="hidden sm:inline" />
+                        <span class="hero-accent">chuyển tiền</span>
+                    </h1>
+                    <p class="mt-3.5 text-slate-600 max-w-xl mx-auto lg:mx-0 text-sm sm:text-base leading-relaxed font-normal">
+                        Dán đường link, số điện thoại, số tài khoản, tin nhắn hoặc ảnh chụp màn hình. Pataware phân tích qua 4 lớp bảo vệ chỉ trong vài giây.
+                    </p>
+
+                    <div class="mt-6">
+                    <div class="relative glass-card p-4 sm:p-5 scan-card text-left">
+                        <!-- Thanh tìm kiếm đa năng thông minh (Tất cả trong 1) -->
+                        <div class="relative">
+                            <div class="relative flex items-center">
+                                <i class="fa-solid fa-magnifying-glass absolute left-4 top-4 text-slate-400 text-base pointer-events-none"></i>
+                                <textarea id="scanInput" rows="2" 
+                                       placeholder="Nhập đường dẫn URL, số tài khoản, số điện thoại, đoạn chat SMS hoặc tải ảnh/file..." 
+                                       class="w-full bg-slate-50 border border-slate-300 rounded-xl py-3.5 pl-11 pr-4 sm:pr-36 text-sm focus:outline-none focus:bg-white transition-all text-slate-900 placeholder-slate-400 resize-none leading-relaxed shadow-inner"></textarea>
                     
-                    <!-- Mục thêm file, ảnh ở cuối thanh tìm kiếm -->
-                    <div class="absolute right-3 top-1/2 -translate-y-1/2 flex items-center">
-                        <button type="button" onclick="document.getElementById('imageFileInput').click()" 
-                                title="Đính kèm file hoặc ảnh bóc tách (OCR)" 
-                                class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-semibold flex items-center space-x-1.5 transition-all shadow-sm">
-                            <i class="fa-solid fa-paperclip text-slate-500"></i>
-                            <i class="fa-solid fa-images text-cyan-600"></i>
-                            <span>Thêm file, ảnh</span>
-                        </button>
-                        <input type="file" id="imageFileInput" accept="image/*,.pdf" multiple class="hidden" onchange="previewSelectedImage(event)">
-                    </div>
-                </div>
+                                <!-- Mục thêm file, ảnh ở cuối thanh tìm kiếm -->
+                                <div class="absolute right-3 top-1/2 -translate-y-1/2 hidden sm:flex items-center">
+                                    <button type="button" onclick="document.getElementById('imageFileInput').click()" 
+                                            title="Đính kèm file hoặc ảnh bóc tách (OCR)" 
+                                            class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-semibold flex items-center space-x-1.5 transition-all shadow-sm">
+                                        <i class="fa-solid fa-paperclip text-slate-500"></i>
+                                        <i class="fa-solid fa-images text-cyan-600"></i>
+                                        <span>Thêm file, ảnh</span>
+                                    </button>
+                                    <input type="file" id="imageFileInput" accept="image/*,.pdf" multiple class="hidden" onchange="previewSelectedImage(event)">
+                                </div>
+                            </div>
 
-                <!-- Khung hiển thị xem trước danh sách hình ảnh/file (Multi-Image Preview Card) -->
-                <div id="imageFileName" class="hidden mt-3 p-3.5 bg-gradient-to-r from-sky-50/90 via-cyan-50/70 to-blue-50/50 border border-cyan-200/90 rounded-2xl shadow-sm transition-all duration-300">
-                    <!-- Thanh tiêu đề điều khiển -->
-                    <div class="flex items-center justify-between gap-3 pb-2.5 border-b border-cyan-100/80">
-                        <div class="flex items-center space-x-2.5 min-w-0">
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-cyan-100 text-cyan-800 border border-cyan-300">
-                                <i class="fa-solid fa-images mr-1.5 text-cyan-600"></i>
-                                <span id="imageCountText">0 ảnh sẵn sàng quét OCR</span>
-                            </span>
-                            <span class="text-[11px] text-slate-500 hidden sm:inline-flex items-center gap-1">
-                                <i class="fa-solid fa-circle-check text-emerald-500"></i>
-                                <span>Hệ thống sẽ tự động bóc tách chữ từ tất cả các ảnh và phân tích nguy cơ</span>
-                            </span>
+                            <!-- Khung hiển thị xem trước danh sách hình ảnh/file (Multi-Image Preview Card) -->
+                            <div id="imageFileName" class="hidden mt-3 p-3.5 bg-gradient-to-r from-sky-50/90 via-cyan-50/70 to-blue-50/50 border border-cyan-200/90 rounded-2xl shadow-sm transition-all duration-300">
+                                <!-- Thanh tiêu đề điều khiển -->
+                                <div class="flex items-center justify-between gap-3 pb-2.5 border-b border-cyan-100/80">
+                                    <div class="flex items-center space-x-2.5 min-w-0">
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-cyan-100 text-cyan-800 border border-cyan-300">
+                                            <i class="fa-solid fa-images mr-1.5 text-cyan-600"></i>
+                                            <span id="imageCountText">0 ảnh sẵn sàng quét OCR</span>
+                                        </span>
+                                        <span class="text-[11px] text-slate-500 hidden sm:inline-flex items-center gap-1">
+                                            <i class="fa-solid fa-circle-check text-emerald-500"></i>
+                                            <span>Hệ thống sẽ tự động bóc tách chữ từ tất cả các ảnh và phân tích nguy cơ</span>
+                                        </span>
+                                    </div>
+
+                                    <!-- Các nút thao tác nhanh: Thêm tiếp & Xóa tất cả -->
+                                    <div class="flex items-center space-x-2 flex-shrink-0">
+                                        <button type="button" onclick="document.getElementById('imageFileInput').click()" 
+                                                class="px-2.5 py-1 rounded-lg bg-white/90 hover:bg-white text-cyan-700 hover:text-cyan-800 border border-cyan-200 text-xs font-semibold shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer" title="Chọn thêm ảnh khác">
+                                            <i class="fa-solid fa-plus text-[11px]"></i>
+                                            <span>Thêm ảnh</span>
+                                        </button>
+                                        <button type="button" onclick="clearSelectedImage()" 
+                                                class="px-2 py-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 text-xs font-medium transition-colors cursor-pointer flex items-center gap-1" title="Xóa tất cả ảnh đã chọn">
+                                            <i class="fa-solid fa-trash-can text-xs"></i>
+                                            <span class="hidden sm:inline">Xóa hết</span>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Lưới hiển thị danh sách Thumbnail từng ảnh (Grid Preview) -->
+                                <div id="imagePreviewGrid" class="mt-3 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 max-h-64 overflow-y-auto pr-1">
+                                    <!-- Các ảnh thumbnail sẽ được render động từ script.js -->
+                                </div>
+                                <div class="mt-2.5 pt-2 border-t border-cyan-100/70 text-[11px] text-slate-500 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-shield-halved text-cyan-600"></i>
+                                    <span>Ảnh được gửi tới Google Gemini để phân tích. SĐT, STK trong văn bản được che trước khi gửi.</span>
+                                </div>
+                            </div>
+
+                            <!-- Modal phóng to ảnh đầy đủ (Lightbox Modal với điều hướng trước/sau) -->
+                            <div id="imageLightboxModal" class="fixed inset-0 z-50 hidden bg-slate-900/85 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target === this) window.closeImageModal()">
+                                <div class="relative max-w-4xl max-h-[90vh] bg-white rounded-2xl shadow-2xl p-4 overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-200 w-full">
+                                    <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+                                        <h4 class="text-sm font-bold text-slate-900 flex items-center gap-2 truncate pr-2">
+                                            <i class="fa-solid fa-image text-cyan-600 flex-shrink-0"></i>
+                                            <span id="lightboxTitle" class="truncate">Xem Trước Ảnh Đính Kèm</span>
+                                        </h4>
+                                        <div class="flex items-center gap-2 flex-shrink-0">
+                                            <span id="lightboxCounter" class="text-xs text-slate-500 font-semibold px-2 py-0.5 bg-slate-100 rounded-md">1 / 1</span>
+                                            <button type="button" onclick="window.closeImageModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer">
+                                                <i class="fa-solid fa-xmark text-lg"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="relative overflow-hidden mt-3 max-h-[75vh] min-h-[250px] flex items-center justify-center bg-slate-950/5 rounded-xl p-2 select-none">
+                                        <!-- Nút ảnh trước (Previous) -->
+                                        <button id="lightboxPrevBtn" type="button" onclick="window.lightboxPrev()" class="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-slate-900/60 hover:bg-slate-900/90 text-white flex items-center justify-center shadow-lg transition-all cursor-pointer z-10" title="Ảnh trước (phím mũi tên trái)">
+                                            <i class="fa-solid fa-chevron-left text-sm"></i>
+                                        </button>
+                                        <!-- Ảnh đầy đủ -->
+                                        <img id="imageLightboxImg" src="" alt="Ảnh đầy đủ" class="max-w-full max-h-[70vh] object-contain rounded-lg shadow-sm" />
+                                        <!-- Nút ảnh kế tiếp (Next) -->
+                                        <button id="lightboxNextBtn" type="button" onclick="window.lightboxNext()" class="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-slate-900/60 hover:bg-slate-900/90 text-white flex items-center justify-center shadow-lg transition-all cursor-pointer z-10" title="Ảnh tiếp theo (phím mũi tên phải)">
+                                            <i class="fa-solid fa-chevron-right text-sm"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
 
-                        <!-- Các nút thao tác nhanh: Thêm tiếp & Xóa tất cả -->
-                        <div class="flex items-center space-x-2 flex-shrink-0">
-                            <button type="button" onclick="document.getElementById('imageFileInput').click()" 
-                                    class="px-2.5 py-1 rounded-lg bg-white/90 hover:bg-white text-cyan-700 hover:text-cyan-800 border border-cyan-200 text-xs font-semibold shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer" title="Chọn thêm ảnh khác">
-                                <i class="fa-solid fa-plus text-[11px]"></i>
-                                <span>Thêm ảnh</span>
-                            </button>
-                            <button type="button" onclick="clearSelectedImage()" 
-                                    class="px-2 py-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 text-xs font-medium transition-colors cursor-pointer flex items-center gap-1" title="Xóa tất cả ảnh đã chọn">
-                                <i class="fa-solid fa-trash-can text-xs"></i>
-                                <span class="hidden sm:inline">Xóa hết</span>
-                            </button>
+                        <!-- Khung nhập STK để đối soát khi chọn Bill chuyển khoản -->
+                        <div id="myAccountContainer" class="hidden mt-3 p-2.5 bg-slate-50 border border-slate-200 rounded-xl">
+                            <div class="flex items-center gap-2">
+                                <i class="fa-solid fa-building-columns text-cyan-600 text-xs pl-1"></i>
+                                <input type="text" id="myAccountInput" placeholder="STK của bạn (không bắt buộc, để so người nhận trên bill)" class="w-full bg-transparent text-xs text-slate-800 placeholder-slate-400 focus:outline-none">
+                            </div>
                         </div>
-                    </div>
 
-                    <!-- Lưới hiển thị danh sách Thumbnail từng ảnh (Grid Preview) -->
-                    <div id="imagePreviewGrid" class="mt-3 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 max-h-64 overflow-y-auto pr-1">
-                        <!-- Các ảnh thumbnail sẽ được render động từ script.js -->
-                    </div>
-                </div>
-
-                <!-- Modal phóng to ảnh đầy đủ (Lightbox Modal với điều hướng trước/sau) -->
-                <div id="imageLightboxModal" class="fixed inset-0 z-50 hidden bg-slate-900/85 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target === this) window.closeImageModal()">
-                    <div class="relative max-w-4xl max-h-[90vh] bg-white rounded-2xl shadow-2xl p-4 overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-200 w-full">
-                        <div class="flex items-center justify-between pb-3 border-b border-slate-200">
-                            <h4 class="text-sm font-bold text-slate-900 flex items-center gap-2 truncate pr-2">
-                                <i class="fa-solid fa-image text-cyan-600 flex-shrink-0"></i>
-                                <span id="lightboxTitle" class="truncate">Xem Trước Ảnh Đính Kèm</span>
-                            </h4>
-                            <div class="flex items-center gap-2 flex-shrink-0">
-                                <span id="lightboxCounter" class="text-xs text-slate-500 font-semibold px-2 py-0.5 bg-slate-100 rounded-md">1 / 1</span>
-                                <button type="button" onclick="window.closeImageModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer">
-                                    <i class="fa-solid fa-xmark text-lg"></i>
+                        <!-- Gợi ý tự động nhận diện và Nút Kiểm tra -->
+                        <div class="mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="text-xs text-slate-500 flex flex-wrap items-center gap-2 font-medium">
+                                <button type="button" onclick="document.getElementById('imageFileInput').click()" class="sm:hidden px-3 py-2 rounded-lg bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold flex items-center gap-1.5">
+                                    <i class="fa-solid fa-images text-cyan-600"></i><span>Thêm ảnh chụp màn hình</span>
+                                </button>
+                                <label for="scanTypeSelect" class="sr-only">Loại dữ liệu</label>
+                                <div class="relative">
+                                    <i class="fa-solid fa-sliders absolute left-2.5 top-1/2 -translate-y-1/2 text-cyan-600 text-[11px] pointer-events-none"></i>
+                                    <select id="scanTypeSelect" onchange="handleScanTypeChange()" class="appearance-none pl-7 pr-7 py-2 rounded-lg bg-slate-100 border border-slate-300 text-xs font-bold text-slate-700 focus:outline-none focus:border-cyan-500 cursor-pointer">
+                                        <option value="auto">Tự nhận diện</option>
+                                        <option value="url">Đường link</option>
+                                        <option value="phone_bank">Số điện thoại / STK</option>
+                                        <option value="text">Tin nhắn / Email</option>
+                                        <option value="chat_image">Ảnh chat</option>
+                                        <option value="bank_bill">Bill chuyển khoản</option>
+                                    </select>
+                                    <i class="fa-solid fa-chevron-down absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[10px] pointer-events-none"></i>
+                                </div>
+                                <span class="hidden xl:inline"><i class="fa-solid fa-keyboard mr-1"></i>Enter để kiểm tra · Ctrl+V dán ảnh</span>
+                            </div>
+                            <div class="flex justify-end">
+                                <button type="button" onclick="performScan()" id="btnScan" class="w-full sm:w-auto justify-center whitespace-nowrap px-6 py-3 rounded-xl btn-scan text-white font-extrabold text-sm flex items-center space-x-2 cursor-pointer">
+                                    <i class="fa-solid fa-shield-virus"></i>
+                                    <span>Kiểm Tra Toàn Diện Ngay</span>
                                 </button>
                             </div>
                         </div>
-                        <div class="relative overflow-hidden mt-3 max-h-[75vh] min-h-[250px] flex items-center justify-center bg-slate-950/5 rounded-xl p-2 select-none">
-                            <!-- Nút ảnh trước (Previous) -->
-                            <button id="lightboxPrevBtn" type="button" onclick="window.lightboxPrev()" class="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-slate-900/60 hover:bg-slate-900/90 text-white flex items-center justify-center shadow-lg transition-all cursor-pointer z-10" title="Ảnh trước (phím mũi tên trái)">
-                                <i class="fa-solid fa-chevron-left text-sm"></i>
-                            </button>
-                            <!-- Ảnh đầy đủ -->
-                            <img id="imageLightboxImg" src="" alt="Ảnh đầy đủ" class="max-w-full max-h-[70vh] object-contain rounded-lg shadow-sm" />
-                            <!-- Nút ảnh kế tiếp (Next) -->
-                            <button id="lightboxNextBtn" type="button" onclick="window.lightboxNext()" class="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-slate-900/60 hover:bg-slate-900/90 text-white flex items-center justify-center shadow-lg transition-all cursor-pointer z-10" title="Ảnh tiếp theo (phím mũi tên phải)">
-                                <i class="fa-solid fa-chevron-right text-sm"></i>
-                            </button>
+
+                        <!-- Lịch sử tìm kiếm gần đây -->
+                        <div id="searchHistoryContainer" class="hidden mt-4 pt-3 border-t border-slate-200/80">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-bold text-slate-600 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-clock-rotate-left text-cyan-600"></i>
+                                    <span>Lịch sử tìm kiếm gần đây:</span>
+                                </span>
+                                <button type="button" onclick="clearSearchHistory()" class="text-[11px] text-slate-500 hover:text-rose-600 transition-colors flex items-center gap-1 cursor-pointer font-semibold">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                    <span>Xóa lịch sử</span>
+                                </button>
+                            </div>
+                            <div id="searchHistoryList" class="flex flex-wrap gap-2">
+                                <!-- Các mục tìm kiếm trước đó được load ở đây -->
+                            </div>
+                        </div>
+
+                    </div>
+
+                    </div>
+
+                    <div class="mt-4 flex flex-wrap justify-center lg:justify-start items-center gap-2 text-xs">
+                        <span class="text-slate-500 font-bold self-center mr-1 flex items-center gap-1">
+                            <i class="fa-solid fa-bolt text-amber-500"></i>Thử nhanh:
+                        </span>
+                        <button type="button" onclick="tryExample('http://vietc0mbank-portal.xyz/login')" class="hero-chip"><i class="fa-solid fa-globe"></i>vietc0mbank-portal.xyz</button>
+                        <button type="button" onclick="tryExample('0879654321')" class="hero-chip"><i class="fa-solid fa-phone"></i>0879654321</button>
+                        <button type="button" onclick="tryExample('Chúc mừng bạn trúng thưởng xe SH, chuyển 2 triệu phí nhận quà trong vòng 2 giờ')" class="hero-chip"><i class="fa-solid fa-comment-dots"></i>Tin nhắn trúng thưởng</button>
+                        <button type="button" onclick="tryExample('Cơ quan Cảnh sát điều tra Bộ Công an thông báo: Bạn dính líu đến đường dây rửa tiền ma túy. Yêu cầu tuyệt đối giữ bí mật và chuyển toàn bộ tiền vào tài khoản an toàn trong vòng 2 giờ để điều tra.')" class="hero-chip"><i class="fa-solid fa-building-shield"></i>Tin công an online</button>
+                    </div>
+                </div>
+
+                <!-- RADAR GIÁM SÁT TỰ ĐỘNG - Cyber Radar Terminal -->
+                <div class="flex flex-col items-center w-full max-w-md mx-auto">
+                    <div class="w-full rounded-3xl bg-slate-900 radar-terminal-card radar-glow text-white p-5 sm:p-6 relative overflow-hidden flex flex-col items-center">
+                        <!-- Ánh sáng trang trí nền radar -->
+                        <div class="absolute -top-24 -right-24 w-48 h-48 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
+                        <div class="absolute -bottom-24 -left-24 w-48 h-48 bg-blue-600/10 rounded-full blur-3xl pointer-events-none"></div>
+
+                        <!-- Thanh tiêu đề radar -->
+                        <div class="w-full flex items-center justify-between pb-3.5 mb-3 border-b border-slate-800 text-xs">
+                            <span class="font-extrabold uppercase tracking-wider text-cyan-400 flex items-center gap-2">
+                                <i class="fa-solid fa-satellite-dish text-cyan-400"></i>
+                                <span>Radar Giám Sát Thời Gian Thực</span>
+                            </span>
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-extrabold text-[10px]">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>LIVE
+                            </span>
+                        </div>
+
+                        <div id="autoRadar" class="auto-radar" data-state="idle">
+                            <div class="radar-disc">
+                                <span class="radar-circle" style="inset:0"></span>
+                                <span class="radar-circle" style="inset:16%"></span>
+                                <span class="radar-circle" style="inset:32%"></span>
+                                <span class="radar-axis h"></span>
+                                <span class="radar-axis v"></span>
+                                <div class="radar-beam"></div>
+                            </div>
+                            <div class="radar-targets"></div>
+                            <div class="radar-core">
+                                <span class="core-label">Đã phân tích</span>
+                                <span class="core-value"></span>
+                            </div>
+                        </div>
+
+                        <div class="mt-4 w-full rounded-xl bg-slate-950/70 border border-slate-800/90 p-3">
+                            <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+                                <span><i class="fa-solid fa-list-check text-cyan-400 mr-1.5"></i>Mục tiêu quét gần nhất</span>
+                                <span class="text-slate-500 font-mono text-[9px]">24/7 AI Defense</span>
+                            </div>
+                            <ul id="radarLog" class="space-y-1.5 text-xs min-h-[76px]"></ul>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Gợi ý tự động nhận diện và Nút Kiểm tra -->
-            <div class="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div class="text-xs text-slate-500 flex items-center space-x-2 font-medium">
-                </div>
-                <div class="flex justify-end">
-                    <button type="button" onclick="performScan()" id="btnScan" class="px-6 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-white font-extrabold text-sm shadow-lg shadow-cyan-500/25 flex items-center space-x-2 transition-all cursor-pointer">
-                        <i class="fa-solid fa-shield-virus"></i>
-                        <span>Kiểm Tra Toàn Diện Ngay</span>
-                    </button>
-                </div>
+            <!-- Vùng hiển thị báo cáo kết quả (rộng toàn khung) -->
+            <div id="scanResultWrap" class="max-w-5xl mx-auto">
+                <div id="scanResultArea" class="hidden mt-10"></div>
             </div>
 
-            <!-- Lịch sử tìm kiếm gần đây -->
-            <div id="searchHistoryContainer" class="hidden mt-4 pt-3 border-t border-slate-200/80">
-                <div class="flex items-center justify-between mb-2">
-                    <span class="text-xs font-bold text-slate-600 flex items-center gap-1.5">
-                        <i class="fa-solid fa-clock-rotate-left text-cyan-600"></i>
-                        <span>Lịch sử tìm kiếm gần đây:</span>
-                    </span>
-                    <button type="button" onclick="clearSearchHistory()" class="text-[11px] text-slate-500 hover:text-rose-600 transition-colors flex items-center gap-1 cursor-pointer font-semibold">
-                        <i class="fa-solid fa-trash-can"></i>
-                        <span>Xóa lịch sử</span>
-                    </button>
+
+            <!-- Bộ công cụ an toàn số -->
+            <div id="toolkit" class="mt-10 rounded-3xl bg-white border border-slate-200/90 p-6 sm:p-10 shadow-lg shadow-slate-200/60 grid grid-cols-1 lg:grid-cols-[0.9fr_1.1fr] gap-8 items-center">
+                <div class="text-center lg:text-left">
+                    <span class="text-xs font-bold uppercase tracking-widest text-cyan-600 block mb-2">Hệ Sinh Thái Toàn Diện</span>
+                    <h2 class="text-2xl sm:text-3xl font-black uppercase tracking-tight text-slate-900 leading-tight">
+                        Bộ công cụ<br><span class="bg-gradient-to-r from-cyan-600 via-sky-600 to-blue-700 bg-clip-text text-transparent">an toàn số</span> của bạn
+                    </h2>
+                    <p class="mt-2.5 text-sm text-slate-600 leading-relaxed max-w-md mx-auto lg:mx-0">
+                        Không chỉ kiểm tra rủi ro. Luyện phản xạ, hỏi trợ lý AI, tố cáo kẻ gian và chia sẻ để bảo vệ người thân.
+                    </p>
                 </div>
-                <div id="searchHistoryList" class="flex flex-wrap gap-2">
-                    <!-- Các mục tìm kiếm trước đó được load ở đây -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <a href="/trac-nghiem" class="tool-btn bg-amber-500 hover:bg-amber-600"><span>Trắc nghiệm nhận diện lừa đảo</span><i class="fa-solid fa-list-check"></i></a>
+                    <button type="button" onclick="document.getElementById('chat-toggle-btn').click()" class="tool-btn bg-violet-600 hover:bg-violet-700"><span>Hỏi trợ lý AI Pataware</span><i class="fa-solid fa-robot"></i></button>
+                    <a href="/bao-cao" class="tool-btn bg-rose-600 hover:bg-rose-700"><span>Báo cáo lừa đảo</span><i class="fa-solid fa-flag"></i></a>
+                    <button type="button" onclick="openStoryModal()" class="tool-btn bg-emerald-600 hover:bg-emerald-700"><span>Chia sẻ câu chuyện cảnh giác</span><i class="fa-solid fa-pen-to-square"></i></button>
+                    <a href="#tips" class="tool-btn bg-sky-600 hover:bg-sky-700"><span>Mẹo phòng tránh lừa đảo</span><i class="fa-solid fa-lightbulb"></i></a>
+                    <a href="#stats" class="tool-btn bg-cyan-600 hover:bg-cyan-700"><span>Xu hướng lừa đảo mới nhất</span><i class="fa-solid fa-chart-line"></i></a>
                 </div>
             </div>
-
-            <div id="scanResultArea" class="hidden mt-8 pt-8 border-t border-slate-200"></div>
         </div>
     </section>
+    </div>
 
-    <section id="stats" class="py-12 px-4 max-w-7xl mx-auto border-t border-slate-200/80">
+    <section id="stats" class="py-12 px-4 max-w-7xl mx-auto">
         <div class="flex flex-col md:flex-row md:items-end justify-between mb-8">
             <div>
                 <h2 class="text-2xl font-extrabold tracking-tight text-slate-900 flex items-center space-x-2">
                     <i class="fa-solid fa-chart-pie text-cyan-600"></i>
                     <span>Bản Đồ Xu Hướng & Thống Kê Thời Gian Thực</span>
                 </h2>
-                <p class="text-sm text-slate-400 mt-1">Tổng hợp dữ liệu rủi ro từ các lượt kiểm tra mạng và báo cáo từ cộng đồng</p>
+                <p class="text-sm text-slate-500 mt-1">Số liệu thật từ các lượt kiểm tra trên hệ thống và danh sách đen do cộng đồng tố cáo</p>
             </div>
-            <div class="mt-4 md:mt-0 flex space-x-3 text-xs">
-                <div class="bg-slate-900 border border-slate-800 px-4 py-2 rounded-xl">
-                    <span class="text-white block">Lượt kiểm tra:</span>
-                    <span id="statTotalScans" class="text-lg font-bold text-cyan-400">0</span>
+            <div class="mt-4 md:mt-0 grid grid-cols-3 gap-2 sm:gap-3 text-xs">
+                <div class="bg-white border border-slate-200 px-4 py-2.5 rounded-xl shadow-sm">
+                    <span class="text-slate-500 block font-semibold">Lượt kiểm tra</span>
+                    <span id="statTotalScans" class="text-xl font-extrabold text-cyan-600">0</span>
                 </div>
-                <div class="bg-slate-900 border border-slate-800 px-4 py-2 rounded-xl">
-                    <span class="text-white block">Nguy cơ đã chặn:</span>
-                    <span id="statThreatsBlocked" class="text-lg font-bold text-rose-500">0</span>
+                <div class="bg-white border border-slate-200 px-4 py-2.5 rounded-xl shadow-sm">
+                    <span class="text-slate-500 block font-semibold">Nguy hiểm</span>
+                    <span id="statThreatsBlocked" class="text-xl font-extrabold text-rose-600">0</span>
+                </div>
+                <div class="bg-white border border-slate-200 px-4 py-2.5 rounded-xl shadow-sm">
+                    <span class="text-slate-500 block font-semibold">Tỷ lệ</span>
+                    <span id="statRiskRatio" class="text-xl font-extrabold text-amber-600">0%</span>
                 </div>
             </div>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-6">
-                <h3 class="text-sm font-semibold text-slate-300 mb-4 flex items-center justify-between">
-                    <span>Phân Bố Thủ Đoạn Lừa Đảo</span>
-                    <i class="fa-solid fa-circle-info text-slate-600 text-xs"></i>
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+                <h3 class="text-sm font-bold text-slate-800 mb-4 flex items-center justify-between">
+                    <span>Kênh Lừa Đảo Bị Phát Hiện</span>
+                    <i class="fa-solid fa-circle-info text-slate-400 text-xs" title="Phân bổ các lượt kiểm tra Đáng ngờ / Nguy hiểm theo loại dữ liệu"></i>
                 </h3>
                 <div class="h-64 flex items-center justify-center">
                     <canvas id="categoryChart"></canvas>
+                    <p id="categoryEmpty" class="hidden text-sm text-slate-400 text-center">Chưa có lượt kiểm tra rủi ro nào</p>
                 </div>
             </div>
 
-            <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-6">
-                <h3 class="text-sm font-semibold text-slate-300 mb-4 flex items-center justify-between">
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+                <h3 class="text-sm font-bold text-slate-800 mb-4 flex items-center justify-between">
                     <span>Xu Hướng Cảnh Báo 7 Ngày Qua</span>
-                    <i class="fa-solid fa-chart-line text-slate-600 text-xs"></i>
+                    <i class="fa-solid fa-chart-line text-slate-400 text-xs"></i>
                 </h3>
                 <div class="h-64">
                     <canvas id="trendChart"></canvas>
                 </div>
             </div>
 
-            <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-6">
-                <h3 class="text-sm font-semibold text-slate-300 mb-4 flex items-center justify-between">
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+                <h3 class="text-sm font-bold text-slate-800 mb-4 flex items-center justify-between">
                     <span>Top Đối Tượng Bị Tố Cáo Nhiều Nhất</span>
-                    <span class="text-[10px] bg-rose-950 text-rose-400 border border-rose-800/50 px-2 py-0.5 rounded font-mono">BLACKLIST</span>
+                    <span class="text-[10px] bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 rounded font-bold">DANH SÁCH ĐEN</span>
                 </h3>
                 <div class="space-y-3" id="topScammersList"></div>
             </div>
         </div>
     </section>
 
-    <section id="community" class="py-12 px-4 max-w-7xl mx-auto border-t border-slate-900">
-        <div class="flex flex-col md:flex-row md:items-end justify-between mb-8">
+    <section id="community" class="py-12 px-4 max-w-7xl mx-auto border-t border-slate-200/80">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
             <div>
-                <h2 class="text-2xl font-bold tracking-tight text-slate-100 flex items-center space-x-2">
-                    <i class="fa-solid fa-users text-cyan-400"></i>
+                <h2 class="text-2xl font-extrabold tracking-tight text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-users text-cyan-600"></i>
                     <span>Góc Chia Sẻ Ẩn Danh (ScamGuard)</span>
                 </h2>
-                <p class="text-sm text-slate-400 mt-1">Bảo vệ quyền riêng tư người dùng bằng bộ lọc PII Redaction tự động che mờ CCCD, SĐT cá nhân</p>
+                <p class="text-sm text-slate-500 mt-1">Câu chuyện thật từ cộng đồng - CCCD, SĐT, STK cá nhân được tự động che mờ trước khi đăng</p>
             </div>
-            <button onclick="openStoryModal()" class="mt-4 md:mt-0 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-400 border border-cyan-500/30 text-xs font-semibold flex items-center space-x-2 transition-all">
+            <button type="button" onclick="openStoryModal()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-md shadow-cyan-500/20 transition-all">
                 <i class="fa-solid fa-pen-to-square"></i>
-                <span>Gửi Câu Chuyện Cảnh Giác</span>
+                <span>Chia Sẻ Câu Chuyện</span>
             </button>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="storiesContainer"></div>
     </section>
 
-    <section id="quiz" class="py-12 px-4 max-w-4xl mx-auto border-t border-slate-900">
+    <section id="tips" class="py-12 px-4 max-w-7xl mx-auto border-t border-slate-200/80">
         <div class="text-center mb-8">
-            <h2 class="text-2xl font-bold tracking-tight text-slate-100 flex items-center justify-center space-x-2">
-                <i class="fa-solid fa-gamepad text-cyan-400"></i>
-                <span>Trắc Nghiệm Nhận Diện Thủ Đoạn Lừa Đảo</span>
+            <h2 class="text-2xl font-extrabold tracking-tight text-slate-900 flex items-center justify-center gap-2">
+                <i class="fa-solid fa-lightbulb text-amber-500"></i>
+                <span>Mẹo Phòng Tránh Lừa Đảo</span>
             </h2>
-            <p class="text-sm text-slate-400 mt-1">Luyện tập kỹ năng thực chiến và ghi lại phản xạ an toàn qua các tình huống giả lập</p>
+            <p class="text-sm text-slate-500 mt-1">6 nguyên tắc vàng giúp bạn và người thân an toàn trên không gian mạng</p>
         </div>
-
-        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6" id="quizContainer">
-            <div id="quizContent" class="space-y-6"></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm card-hover">
+                <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center mb-3"><i class="fa-solid fa-key"></i></div>
+                <h3 class="font-bold text-slate-900 mb-1">Không bao giờ chia sẻ OTP</h3>
+                <p class="text-sm text-slate-600 leading-relaxed">Ngân hàng, công an, nhà mạng không bao giờ hỏi mã OTP, mật khẩu hay yêu cầu bạn đọc mã xác thực qua điện thoại.</p>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm card-hover">
+                <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-3"><i class="fa-solid fa-link-slash"></i></div>
+                <h3 class="font-bold text-slate-900 mb-1">Cẩn trọng với đường link lạ</h3>
+                <p class="text-sm text-slate-600 leading-relaxed">Tên miền giả thường thay chữ bằng số (vietc0mbank) hoặc dùng đuôi lạ .xyz, .top. Hãy kiểm tra trên Pataware trước khi bấm.</p>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm card-hover">
+                <div class="w-10 h-10 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center mb-3"><i class="fa-solid fa-building-shield"></i></div>
+                <h3 class="font-bold text-slate-900 mb-1">Cơ quan nhà nước không làm việc qua điện thoại</h3>
+                <p class="text-sm text-slate-600 leading-relaxed">Công an, tòa án, viện kiểm sát không gọi điện yêu cầu chuyển tiền hay cài ứng dụng. Hãy cúp máy và đến trụ sở để xác minh.</p>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm card-hover">
+                <div class="w-10 h-10 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center mb-3"><i class="fa-solid fa-video"></i></div>
+                <h3 class="font-bold text-slate-900 mb-1">Xác minh người thân mượn tiền</h3>
+                <p class="text-sm text-slate-600 leading-relaxed">Video call có thể bị làm giả bằng AI (Deepfake). Luôn gọi lại bằng số điện thoại quen thuộc trước khi chuyển khoản.</p>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm card-hover">
+                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3"><i class="fa-solid fa-hand-holding-dollar"></i></div>
+                <h3 class="font-bold text-slate-900 mb-1">Không có việc nhẹ lương cao</h3>
+                <p class="text-sm text-slate-600 leading-relaxed">Mọi công việc yêu cầu nạp tiền trước, "làm nhiệm vụ", "giật đơn" hay đầu tư cam kết lãi cao đều là dấu hiệu lừa đảo.</p>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm card-hover">
+                <div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center mb-3"><i class="fa-solid fa-id-card"></i></div>
+                <h3 class="font-bold text-slate-900 mb-1">Bảo vệ giấy tờ cá nhân</h3>
+                <p class="text-sm text-slate-600 leading-relaxed">Không gửi ảnh CCCD, ảnh chân dung cầm giấy tờ cho người lạ. Chúng có thể bị dùng để vay tiền, mở tài khoản mạo danh bạn.</p>
+            </div>
+        </div>
+        <div class="mt-6 p-5 rounded-2xl bg-rose-50 border border-rose-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+                <h3 class="font-bold text-rose-800 flex items-center gap-2"><i class="fa-solid fa-triangle-exclamation"></i>Nếu bạn đã chuyển tiền cho kẻ lừa đảo</h3>
+                <p class="text-sm text-rose-900/80 mt-1">Gọi ngay tổng đài ngân hàng để yêu cầu phong tỏa giao dịch, lưu lại toàn bộ tin nhắn, biên lai và trình báo cơ quan công an gần nhất. Không tin các dịch vụ "lấy lại tiền bị lừa" trên mạng.</p>
+            </div>
+            <div class="flex flex-wrap gap-2 shrink-0">
+                <a href="tel:113" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold"><i class="fa-solid fa-phone mr-1"></i>Công an 113</a>
+                <a href="https://canhbao.khonggianmang.gov.vn" target="_blank" rel="noopener" class="px-4 py-2 rounded-xl bg-white border border-rose-300 text-rose-700 text-sm font-bold hover:bg-rose-100">Cổng cảnh báo an toàn thông tin</a>
+            </div>
         </div>
     </section>
 
-    <div id="storyModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl">
+    <!-- Modal: Chia sẻ câu chuyện -->
+    <div id="storyModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[60] flex items-center justify-center p-4 hidden" onclick="if(event.target===this) closeStoryModal()">
+        <form id="storyForm" onsubmit="submitNewStory(event)" class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
             <div class="flex justify-between items-center mb-4">
-                <h3 class="font-bold text-slate-100">Chia sẻ tình huống lừa đảo</h3>
-                <button onclick="closeStoryModal()" class="text-slate-500 hover:text-slate-300"><i class="fa-solid fa-xmark text-lg"></i></button>
+                <h3 class="font-bold text-lg text-slate-900">Chia sẻ tình huống lừa đảo</h3>
+                <button type="button" onclick="closeStoryModal()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
             <div class="space-y-3">
                 <div>
-                    <label class="text-xs text-slate-400 block mb-1">Tiêu đề cảnh báo</label>
-                    <input type="text" id="modalTitle" placeholder="Ví dụ: Bẫy tuyển CTV nạp tiền giật đơn Shopee..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-cyan-500">
+                    <label for="modalTitle" class="text-xs font-semibold text-slate-600 block mb-1">Tiêu đề cảnh báo *</label>
+                    <input type="text" id="modalTitle" maxlength="200" required placeholder="Ví dụ: Bẫy tuyển CTV nạp tiền giật đơn Shopee..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20">
                 </div>
                 <div>
-                    <label class="text-xs text-slate-400 block mb-1">Hình thức lừa đảo</label>
-                    <select id="modalScamType" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-cyan-500">
+                    <label for="modalScamType" class="text-xs font-semibold text-slate-600 block mb-1">Hình thức lừa đảo</label>
+                    <select id="modalScamType" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-cyan-500">
                         <option value="job_offer">Tuyển dụng CTV / Làm nhiệm vụ</option>
                         <option value="financial_investment">Đầu tư tài chính / Tiền ảo</option>
                         <option value="impersonation">Mạo danh cơ quan / Ngân hàng</option>
-                        <option value="phishing_link">Đường link đánh cắp OTP</option>
+                        <option value="phishing_link">Link giả mạo / Đánh cắp OTP</option>
+                        <option value="otp_theft">Chiếm đoạt OTP</option>
+                        <option value="other">Hình thức khác</option>
                     </select>
                 </div>
                 <div>
-                    <label class="text-xs text-slate-400 block mb-1">Nội dung chi tiết (Tự động che mờ CCCD, SĐT cá nhân)</label>
-                    <textarea id="modalContent" rows="4" placeholder="Kể lại chi tiết diễn biến để cộng đồng cảnh giác..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-cyan-500"></textarea>
+                    <label for="modalContent" class="text-xs font-semibold text-slate-600 block mb-1">Nội dung chi tiết * <span class="font-normal text-emerald-600">(CCCD, SĐT, STK tự động được che mờ)</span></label>
+                    <textarea id="modalContent" rows="5" required placeholder="Kể lại diễn biến để cộng đồng cảnh giác..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"></textarea>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="modalScammerInfo" class="text-xs font-semibold text-slate-600 block mb-1">Thông tin kẻ lừa đảo</label>
+                        <input type="text" id="modalScammerInfo" placeholder="SĐT, STK hoặc link" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-cyan-500">
+                    </div>
+                    <div>
+                        <label for="modalLoss" class="text-xs font-semibold text-slate-600 block mb-1">Số tiền thiệt hại</label>
+                        <input type="text" id="modalLoss" maxlength="50" placeholder="VD: 15.000.000 VNĐ" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-cyan-500">
+                    </div>
+                </div>
+                <p id="storyError" class="hidden text-sm text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
+                <p class="text-xs text-slate-500"><i class="fa-solid fa-circle-info mr-1"></i>Bài viết sẽ hiển thị sau khi được Quản trị viên kiểm duyệt.</p>
+            </div>
+            <div class="mt-5 flex justify-end gap-3">
+                <button type="button" onclick="closeStoryModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Hủy</button>
+                <button type="submit" id="btnSubmitStory" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-cyan-600 hover:bg-cyan-700 text-white disabled:opacity-60">Gửi ẩn danh</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Modal: Tố cáo / Báo kết quả sai -->
+    <div id="reportModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[60] flex items-center justify-center p-4 hidden" onclick="if(event.target===this) closeModal('reportModal')">
+        <form onsubmit="submitReport(event)" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
+            <div class="flex justify-between items-start mb-1">
+                <h3 id="reportModalTitle" class="font-bold text-lg text-slate-900">Tố cáo đối tượng lừa đảo</h3>
+                <button type="button" onclick="closeModal('reportModal')" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <p id="reportModalHint" class="text-xs text-slate-500 mb-4"></p>
+            <input type="hidden" id="reportType" value="scam">
+            <input type="hidden" id="reportSystemLevel" value="">
+            <div class="space-y-3">
+                <div id="complaintKindWrap" class="hidden">
+                    <span class="text-xs font-semibold text-slate-600 block mb-1">Nội dung khiếu nại *</span>
+                    <div class="grid grid-cols-1 gap-2">
+                        <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer has-[:checked]:border-amber-500 has-[:checked]:bg-amber-50">
+                            <input type="radio" name="complaintKind" value="false_positive" class="mt-1 accent-amber-600" onchange="onComplaintKindChange()">
+                            <span class="text-sm"><strong class="text-slate-900">Bị đánh giá nguy hiểm nhầm</strong><span class="block text-xs text-slate-500">Website / số điện thoại hợp pháp nhưng bị cảnh báo hoặc nằm trong danh sách đen</span></span>
+                        </label>
+                        <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer has-[:checked]:border-amber-500 has-[:checked]:bg-amber-50">
+                            <input type="radio" name="complaintKind" value="false_negative" class="mt-1 accent-amber-600" onchange="onComplaintKindChange()">
+                            <span class="text-sm"><strong class="text-slate-900">Hệ thống bỏ sót lừa đảo</strong><span class="block text-xs text-slate-500">Đây là lừa đảo nhưng Pataware lại báo an toàn</span></span>
+                        </label>
+                    </div>
                 </div>
                 <div>
-                    <label class="text-xs text-slate-400 block mb-1">Thông tin kẻ lừa đảo (STK, SĐT, Link)</label>
-                    <input type="text" id="modalScammerInfo" placeholder="STK 1903... Techcombank hoặc 0879..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-cyan-500">
+                    <label for="reportTargetType" class="text-xs font-semibold text-slate-600 block mb-1">Loại đối tượng</label>
+                    <select id="reportTargetType" onchange="onReportTargetChange()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-cyan-500">
+                        <option value="phone">Số điện thoại</option>
+                        <option value="bank_account">Tài khoản ngân hàng</option>
+                        <option value="url">Website / Đường link</option>
+                        <option value="text">Tin nhắn / Đoạn chat</option>
+                    </select>
                 </div>
+                <div>
+                    <label for="reportValue" class="text-xs font-semibold text-slate-600 block mb-1">Giá trị *</label>
+                    <input id="reportValue" required maxlength="500" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-mono focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20">
+                </div>
+                <div id="reportBankWrap" class="hidden">
+                    <label for="reportBankName" class="text-xs font-semibold text-slate-600 block mb-1">Ngân hàng</label>
+                    <input id="reportBankName" maxlength="100" placeholder="VD: Techcombank" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-cyan-500">
+                </div>
+                <div>
+                    <label for="reportDescription" id="reportDescLabel" class="text-xs font-semibold text-slate-600 block mb-1">Mô tả</label>
+                    <textarea id="reportDescription" rows="3" maxlength="2000" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"></textarea>
+                </div>
+                <div>
+                    <label for="reportEmail" class="text-xs font-semibold text-slate-600 block mb-1">Email liên hệ <span class="font-normal text-slate-400">(không bắt buộc - để nhận phản hồi)</span></label>
+                    <input id="reportEmail" type="email" maxlength="120" placeholder="ban@example.com" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-cyan-500">
+                </div>
+                <p id="reportError" class="hidden text-sm text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
             </div>
-            <div class="mt-6 flex justify-end space-x-3">
-                <button onclick="closeStoryModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Hủy</button>
-                <button onclick="submitNewStory()" class="px-5 py-2 rounded-xl text-xs font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950">Gửi Ẩn Danh</button>
+            <div class="mt-5 flex justify-end gap-3">
+                <button type="button" onclick="closeModal('reportModal')" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Hủy</button>
+                <button type="submit" id="reportSubmitBtn" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-rose-600 hover:bg-rose-700 text-white disabled:opacity-60">Gửi báo cáo</button>
             </div>
-        </div>
+        </form>
     </div>
 
-    <footer class="border-t border-slate-900 py-8 text-center text-xs text-slate-500">
-        <p>© 2026 Pataware Anti-Scam Platform.</p>
+    <footer class="border-t border-slate-200 bg-white mt-8">
+        <div class="max-w-7xl mx-auto px-4 py-10 grid grid-cols-1 md:grid-cols-3 gap-8 text-sm">
+            <div>
+                <div class="flex items-center gap-2 mb-3">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center text-white"><i class="fa-solid fa-shield-halved"></i></div>
+                    <span class="text-lg font-extrabold text-slate-900">PATAWARE</span>
+                </div>
+                <p class="text-slate-500 leading-relaxed">Nền tảng phát hiện và cảnh báo lừa đảo trực tuyến, kết hợp AI (LLM &amp; OCR), phân tích kỹ thuật tầng mạng và sức mạnh cộng đồng.</p>
+            </div>
+            <div>
+                <h4 class="font-bold text-slate-900 mb-3">Liên kết hữu ích</h4>
+                <ul class="space-y-2 text-slate-600">
+                    <li><a href="https://canhbao.khonggianmang.gov.vn" target="_blank" rel="noopener" class="hover:text-cyan-700"><i class="fa-solid fa-arrow-up-right-from-square text-xs mr-1.5 text-slate-400"></i>Cổng cảnh báo an toàn thông tin</a></li>
+                    <li><a href="https://chongluadao.vn" target="_blank" rel="noopener" class="hover:text-cyan-700"><i class="fa-solid fa-arrow-up-right-from-square text-xs mr-1.5 text-slate-400"></i>Dự án Chống Lừa Đảo</a></li>
+                    <li><a href="/bao-cao" class="hover:text-cyan-700"><i class="fa-solid fa-flag text-xs mr-1.5 text-slate-400"></i>Báo cáo lừa đảo</a></li>
+                    <li><a href="/khieu-nai" class="hover:text-cyan-700"><i class="fa-solid fa-scale-balanced text-xs mr-1.5 text-slate-400"></i>Gửi khiếu nại (bị cảnh báo nhầm)</a></li>
+                    <li><a href="/docs" target="_blank" class="hover:text-cyan-700"><i class="fa-solid fa-code text-xs mr-1.5 text-slate-400"></i>Tài liệu API (Swagger)</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="font-bold text-slate-900 mb-3">Đường dây nóng khẩn cấp</h4>
+                <ul class="space-y-2 text-slate-600">
+                    <li><i class="fa-solid fa-phone text-rose-500 w-5"></i><strong class="text-slate-900">113</strong> - Cảnh sát / Công an</li>
+                    <li><i class="fa-solid fa-phone-slash text-amber-500 w-5"></i><strong class="text-slate-900">156</strong> - Phản ánh cuộc gọi rác, lừa đảo</li>
+                    <li><i class="fa-solid fa-building-columns text-cyan-600 w-5"></i>Tổng đài in trên mặt sau thẻ ngân hàng của bạn</li>
+                </ul>
+            </div>
+        </div>
+        <div class="border-t border-slate-100 py-4 text-center text-xs text-slate-400">Bản quyền © PATAWARE 2026</div>
     </footer>
 
-    <script src="/static/script.js"></script>
+    <script src="/static/auth.js?v=2.4"></script>
+    <script src="/static/radar.js?v=2.3"></script>
+    <script src="/static/script.js?v=2.7"></script>
+    <!-- Khung chat AI Widget PATAWARE (static/chat-widget.js) -->
+    <script src="/static/chat-widget.js?v=2"></script>
     <script>
-        // Fallback in case /static/script.js fails to load
-        if (typeof window.performScan === 'undefined') {
-            document.write('<script src="script.js"><\/script>');
-        }
-    </script>
-    <!-- Khung chat AI Widget PATAWARE -->
-    <div id="pataware-chat-widget" style="position: fixed; bottom: 20px; right: 20px; z-index: 9999; font-family: inherit;">
-      <!-- Nút bật/tắt chat -->
-      <button id="chat-toggle-btn" style="background: linear-gradient(135deg, #06b6d4, #2563eb); color: #020617; border: none; padding: 12px 20px; border-radius: 50px; cursor: pointer; font-weight: 700; font-size: 14px; box-shadow: 0 10px 25px -5px rgba(6, 182, 212, 0.4); display: flex; items-center; gap: 8px; transition: all 0.2s ease;">
-        <i class="fa-solid fa-robot" style="font-size: 16px;"></i>
-        <span>Tư vấn AI Pataware</span>
-      </button>
-      
-      <!-- Hộp thoại chat phong cách Gemini đa phiên (Giao diện Sáng & Dễ nhìn) -->
-      <div id="chat-box" style="display: none; width: 640px; height: 530px; max-width: calc(100vw - 30px); max-height: calc(100vh - 90px); background: #ffffff; border: 1px solid #cbd5e1; border-radius: 18px; flex-direction: row; box-shadow: 0 25px 60px -15px rgba(0,0,0,0.25); overflow: hidden; margin-bottom: 12px; position: relative;">
-        
-        <!-- Cột bên trái: Sidebar Lịch sử giống Gemini -->
-        <div id="chat-sidebar" style="width: 230px; min-width: 230px; background: #f8fafc; border-right: 1px solid #e2e8f0; display: flex; flex-direction: column; transition: all 0.25s ease; z-index: 10;">
-          <!-- Top logo & thương hiệu Gemini -->
-          <div style="padding: 14px 14px 10px 14px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #f1f5f9;">
-            <div style="display: flex; align-items: center; gap: 8px;">
-              <span style="font-size: 18px; background: linear-gradient(135deg, #0284c7, #6366f1, #ec4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
-                <i class="fa-solid fa-wand-magic-sparkles"></i>
-              </span>
-              <span style="font-weight: 800; font-size: 15px; color: #0f172a; letter-spacing: -0.3px;">Gemini AI</span>
-            </div>
-            <button id="sidebar-close-btn" type="button" title="Thu gọn danh sách" class="sm:hidden" style="background: transparent; border: none; color: #64748b; cursor: pointer; font-size: 16px; padding: 2px;">
-              <i class="fa-solid fa-xmark"></i>
-            </button>
-          </div>
-
-          <!-- Nút Tạo cuộc trò chuyện mới (New chat) -->
-          <div style="padding: 10px 12px 8px 12px;">
-            <button id="btn-new-chat" type="button" style="width: 100%; background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 9999px; padding: 9px 16px; font-size: 13px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); transition: all 0.2s;" onmouseover="this.style.background='#f1f5f9'; this.style.borderColor='#94a3b8';" onmouseout="this.style.background='#ffffff'; this.style.borderColor='#cbd5e1';">
-              <i class="fa-regular fa-pen-to-square text-sky-600" style="font-size: 14px;"></i>
-              <span>Đoạn chat mới</span>
-            </button>
-          </div>
-
-          <!-- Tiêu đề danh mục "Gần đây" -->
-          <div style="padding: 6px 14px 6px 14px; font-size: 11px; font-weight: 800; color: #64748b; display: flex; justify-content: space-between; align-items: center; text-transform: uppercase; letter-spacing: 0.5px;">
-            <span>Gần đây</span>
-            <span id="session-count-label" style="font-size: 10px; color: #94a3b8;"></span>
-          </div>
-
-          <!-- Danh sách các đoạn chat trước đây -->
-          <div id="chat-session-list" style="flex: 1; overflow-y: auto; padding: 4px 8px; display: flex; flex-direction: column; gap: 4px;">
-            <!-- Render động danh sách session -->
-          </div>
-
-          <!-- Footer Sidebar: Xóa toàn bộ lịch sử -->
-          <div style="padding: 10px 12px; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; background: #ffffff;">
-            <button id="chat-clear-all-btn" type="button" style="background: transparent; border: none; color: #64748b; font-size: 11px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; padding: 4px; transition: color 0.2s;" onmouseover="this.style.color='#ef4444'" onmouseout="this.style.color='#64748b'">
-              <i class="fa-solid fa-trash-can"></i>
-              <span>Xóa tất cả</span>
-            </button>
-            <span style="font-size: 10px; color: #94a3b8; font-weight: 600;">Pataware AI</span>
-          </div>
-        </div>
-
-        <!-- Cột bên phải: Vùng trò chuyện chính -->
-        <div id="chat-main" style="flex: 1; display: flex; flex-direction: column; background: #f8fafc; min-width: 0; position: relative;">
-          <!-- Thanh Header -->
-          <div style="background: linear-gradient(135deg, #0284c7, #2563eb); color: white; padding: 12px 14px; font-weight: 700; font-size: 13px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.06);">
-            <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
-              <button id="sidebar-toggle-btn" type="button" title="Ẩn/Hiện thanh lịch sử" style="background: rgba(255,255,255,0.18); border: none; color: #ffffff; cursor: pointer; font-size: 13px; width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center; transition: background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.3)'" onmouseout="this.style.background='rgba(255,255,255,0.18)'">
-                <i class="fa-solid fa-bars"></i>
-              </button>
-              <div style="display: flex; align-items: center; gap: 7px; min-width: 0;">
-                <span style="width: 8px; height: 8px; background: #4ade80; border-radius: 50%; display: inline-block; flex-shrink: 0; box-shadow: 0 0 6px #4ade80;"></span>
-                <span id="active-session-title" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; font-size: 13px; font-weight: 700;">Trợ lý AI Pataware</span>
-              </div>
-            </div>
-            <div style="display: flex; align-items: center; gap: 8px;">
-              <button id="theme-toggle-btn" type="button" title="Chuyển chế độ Sáng / Tối" style="background: rgba(255,255,255,0.18); border: none; color: #ffffff; cursor: pointer; font-size: 12px; width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center; transition: background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.3)'" onmouseout="this.style.background='rgba(255,255,255,0.18)'">
-                <i class="fa-solid fa-moon"></i>
-              </button>
-              <button id="chat-close-btn" title="Đóng" style="background: transparent; border: none; color: #ffffff; cursor: pointer; font-size: 18px; line-height: 1; padding: 2px 6px; border-radius: 4px;" onmouseover="this.style.background='rgba(255,255,255,0.2)'" onmouseout="this.style.background='transparent'">&times;</button>
-            </div>
-          </div>
-
-          <!-- Vùng tin nhắn -->
-          <div id="chat-messages" style="flex: 1; padding: 14px; overflow-y: auto; font-size: 13px; line-height: 1.6; color: #0f172a; display: flex; flex-direction: column; gap: 12px; background: #f8fafc;">
-          </div>
-
-          <!-- Khung soạn tin nhắn -->
-          <div style="display: flex; border-top: 1px solid #e2e8f0; background: #ffffff; padding: 8px 12px; gap: 8px; align-items: center;">
-            <input type="text" id="chat-input" placeholder="Hỏi về số điện thoại, tài khoản, link lừa đảo..." style="flex: 1; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 14px; color: #0f172a; font-size: 13px; outline: none; transition: all 0.2s;" onfocus="this.style.borderColor='#0284c7'; this.style.background='#ffffff';" onblur="this.style.borderColor='#cbd5e1'; this.style.background='#f1f5f9';">
-            <button id="chat-send" style="background: linear-gradient(135deg, #0284c7, #2563eb); color: #ffffff; border: none; padding: 10px 18px; border-radius: 10px; cursor: pointer; font-weight: 700; font-size: 13px; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 10px rgba(2, 132, 199, 0.25); transition: all 0.2s;" onmouseover="this.style.opacity='0.92';" onmouseout="this.style.opacity='1';">
-              <span>Gửi</span>
-              <i class="fa-solid fa-paper-plane text-xs"></i>
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <script>
-      // ========================================================
-      // QUẢN LÝ LỊCH SỬ CHAT ĐA PHIÊN PHONG CÁCH GEMINI (GIAO DIỆN SÁNG & DỄ NHÌN)
-      // ========================================================
-      const SESSIONS_STORAGE_KEY = 'pataware_ai_chat_sessions_v2';
-      const ACTIVE_SESSION_KEY = 'pataware_ai_active_session_id';
-      const OLD_SINGLE_CHAT_KEY = 'pataware_ai_chat_history';
-      const THEME_STORAGE_KEY = 'pataware_chat_theme';
-
-      const toggleBtn = document.getElementById('chat-toggle-btn');
-      const chatBox = document.getElementById('chat-box');
-      const chatSidebar = document.getElementById('chat-sidebar');
-      const chatMain = document.getElementById('chat-main');
-      const closeBtn = document.getElementById('chat-close-btn');
-      const sidebarCloseBtn = document.getElementById('sidebar-close-btn');
-      const sidebarToggleBtn = document.getElementById('sidebar-toggle-btn');
-      const themeToggleBtn = document.getElementById('theme-toggle-btn');
-      const btnNewChat = document.getElementById('btn-new-chat');
-      const clearAllBtn = document.getElementById('chat-clear-all-btn');
-      const sessionListEl = document.getElementById('chat-session-list');
-      const sessionCountLabel = document.getElementById('session-count-label');
-      const activeTitleEl = document.getElementById('active-session-title');
-      const messagesContainer = document.getElementById('chat-messages');
-      const inputField = document.getElementById('chat-input');
-      const sendBtn = document.getElementById('chat-send');
-
-      let currentTheme = localStorage.getItem(THEME_STORAGE_KEY) || 'light';
-
-      const DEFAULT_GREETING_HTML = `
-        <div style="text-align: left;">
-          <div style="display: inline-block; background: #ffffff; color: #0f172a; border: 1px solid #e2e8f0; padding: 14px 16px; border-radius: 14px; border-top-left-radius: 2px; max-width: 90%; line-height: 1.6; box-shadow: 0 2px 6px -1px rgba(0,0,0,0.06);">
-            👋 Chào bạn! Tôi là <strong>Trợ lý AI Pataware</strong>.<br>Bạn cần tư vấn về số điện thoại, tài khoản ngân hàng, đường link hay tình huống lừa đảo nào?
-          </div>
-        </div>
-      `;
-
-      let chatSessions = [];
-      let currentSessionId = null;
-
-      // Áp dụng giao diện Sáng / Tối
-      function applyTheme(theme) {
-        currentTheme = theme;
-        localStorage.setItem(THEME_STORAGE_KEY, theme);
-
-        if (!themeToggleBtn) return;
-        const icon = themeToggleBtn.querySelector('i');
-
-        if (theme === 'dark') {
-          if (icon) icon.className = 'fa-solid fa-sun';
-          chatBox.style.background = '#090d16';
-          chatBox.style.borderColor = '#1e293b';
-          chatSidebar.style.background = '#060a12';
-          chatSidebar.style.borderColor = '#1e293b';
-          chatMain.style.background = '#0d1322';
-          messagesContainer.style.background = '#0d1322';
-          inputField.style.background = '#070b14';
-          inputField.style.borderColor = '#1e293b';
-          inputField.style.color = '#f8fafc';
-        } else {
-          // Giao diện Sáng tinh tế (Light Theme)
-          if (icon) icon.className = 'fa-solid fa-moon';
-          chatBox.style.background = '#ffffff';
-          chatBox.style.borderColor = '#cbd5e1';
-          chatSidebar.style.background = '#f8fafc';
-          chatSidebar.style.borderColor = '#e2e8f0';
-          chatMain.style.background = '#f8fafc';
-          messagesContainer.style.background = '#f8fafc';
-          inputField.style.background = '#f1f5f9';
-          inputField.style.borderColor = '#cbd5e1';
-          inputField.style.color = '#0f172a';
-        }
-
-        renderSessionList();
-        renderCurrentMessages();
-      }
-
-      if (themeToggleBtn) {
-        themeToggleBtn.onclick = () => {
-          applyTheme(currentTheme === 'light' ? 'dark' : 'light');
-        };
-      }
-
-      // 1. Khởi tạo danh sách phiên chat
-      function initChatSessions() {
-        try {
-          const raw = localStorage.getItem(SESSIONS_STORAGE_KEY);
-          if (raw) {
-            chatSessions = JSON.parse(raw);
-          }
-        } catch (e) {
-          chatSessions = [];
-        }
-
-        // Chuyển đổi dữ liệu cũ nếu có
-        if (!Array.isArray(chatSessions) || chatSessions.length === 0) {
-          try {
-            const oldRaw = localStorage.getItem(OLD_SINGLE_CHAT_KEY);
-            if (oldRaw) {
-              const oldMessages = JSON.parse(oldRaw);
-              if (Array.isArray(oldMessages) && oldMessages.length > 0) {
-                const firstUser = oldMessages.find(m => m.sender === 'user');
-                const title = firstUser ? makeSessionTitle(firstUser.html || 'Cuộc trò chuyện trước') : 'Cuộc trò chuyện trước';
-                chatSessions = [{
-                  id: 'session_' + Date.now(),
-                  title: title,
-                  messages: oldMessages,
-                  createdAt: Date.now(),
-                  updatedAt: Date.now()
-                }];
-              }
-            }
-          } catch (e) {}
-        }
-
-        if (!Array.isArray(chatSessions) || chatSessions.length === 0) {
-          const defaultSession = {
-            id: 'session_' + Date.now(),
-            title: 'Cuộc trò chuyện mới',
-            messages: [],
-            createdAt: Date.now(),
-            updatedAt: Date.now()
-          };
-          chatSessions = [defaultSession];
-        }
-
-        currentSessionId = localStorage.getItem(ACTIVE_SESSION_KEY);
-        if (!currentSessionId || !chatSessions.some(s => s.id === currentSessionId)) {
-          currentSessionId = chatSessions[0].id;
-        }
-
-        saveChatSessions();
-        applyTheme(currentTheme);
-      }
-
-      function saveChatSessions() {
-        try {
-          localStorage.setItem(SESSIONS_STORAGE_KEY, JSON.stringify(chatSessions));
-          localStorage.setItem(ACTIVE_SESSION_KEY, currentSessionId);
-        } catch (e) {
-          console.error("Lỗi lưu sessions:", e);
-        }
-      }
-
-      function makeSessionTitle(text) {
-        let clean = text.replace(/<[^>]*>/g, '').trim().replace(/\s+/g, ' ');
-        if (!clean) return 'Cuộc trò chuyện mới';
-        if (clean.length > 25) {
-          clean = clean.slice(0, 25) + '...';
-        }
-        return clean.charAt(0).toUpperCase() + clean.slice(1);
-      }
-
-      // 2. Render danh sách các cuộc trò chuyện bên Sidebar
-      function renderSessionList() {
-        if (!sessionListEl) return;
-        sessionListEl.innerHTML = '';
-
-        if (sessionCountLabel) {
-          sessionCountLabel.textContent = `(${chatSessions.length})`;
-        }
-
-        const isLight = currentTheme === 'light';
-
-        chatSessions.forEach(session => {
-          const isActive = session.id === currentSessionId;
-          const itemEl = document.createElement('div');
-          
-          if (isLight) {
-            itemEl.style.cssText = `
-              display: flex;
-              align-items: center;
-              justify-content: space-between;
-              padding: 9px 12px;
-              border-radius: 10px;
-              cursor: pointer;
-              transition: all 0.15s ease;
-              background: ${isActive ? '#e0f2fe' : 'transparent'};
-              border: 1px solid ${isActive ? '#bae6fd' : 'transparent'};
-              color: ${isActive ? '#0284c7' : '#334155'};
-              font-weight: ${isActive ? '700' : '500'};
-              font-size: 12.5px;
-            `;
-
-            itemEl.onmouseover = () => {
-              if (!isActive) itemEl.style.background = '#f1f5f9';
-              const del = itemEl.querySelector('.session-del-btn');
-              if (del) del.style.opacity = '1';
+    // Vẽ mạng lưới điểm nối phía sau màn hình chính (chỉ trang trí)
+    {
+        const svg = document.querySelector('.hero-net');
+        const wrap = document.querySelector('.hero-wrap');
+        if (svg && wrap) {
+            // Bộ sinh số ngẫu nhiên có hạt giống cố định => vị trí điểm giữ nguyên mỗi lần tải trang
+            let seed = 20261125;
+            const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+            const pts = Array.from({ length: 26 }, () => [rnd(), rnd()]);
+            const NS = 'http://www.w3.org/2000/svg';
+            const draw = () => {
+                const w = wrap.clientWidth, h = wrap.clientHeight;
+                if (!w || !h) return;
+                svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+                svg.replaceChildren();
+                const xy = pts.map(([x, y]) => [x * w, y * h]);
+                const maxD = Math.max(160, Math.min(w, h) * 0.32);
+                xy.forEach(([x1, y1], i) => xy.slice(i + 1).forEach(([x2, y2]) => {
+                    if (Math.hypot(x2 - x1, y2 - y1) > maxD) return;
+                    const l = document.createElementNS(NS, 'line');
+                    l.setAttribute('x1', x1); l.setAttribute('y1', y1); l.setAttribute('x2', x2); l.setAttribute('y2', y2);
+                    l.setAttribute('stroke', 'rgba(8,145,178,.16)'); l.setAttribute('stroke-width', '1');
+                    svg.appendChild(l);
+                }));
+                xy.forEach(([x, y]) => {
+                    const c = document.createElementNS(NS, 'circle');
+                    c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', '2.5');
+                    c.setAttribute('fill', 'rgba(8,145,178,.35)');
+                    svg.appendChild(c);
+                });
             };
-            itemEl.onmouseout = () => {
-              if (!isActive) itemEl.style.background = 'transparent';
-              const del = itemEl.querySelector('.session-del-btn');
-              if (del && !isActive) del.style.opacity = '0';
-            };
-          } else {
-            // Dark Mode
-            itemEl.style.cssText = `
-              display: flex;
-              align-items: center;
-              justify-content: space-between;
-              padding: 8px 10px;
-              border-radius: 8px;
-              cursor: pointer;
-              transition: all 0.15s ease;
-              background: ${isActive ? '#1e293b' : 'transparent'};
-              border: 1px solid ${isActive ? '#334155' : 'transparent'};
-              color: ${isActive ? '#38bdf8' : '#cbd5e1'};
-              font-weight: ${isActive ? '600' : '400'};
-              font-size: 12px;
-            `;
-
-            itemEl.onmouseover = () => {
-              if (!isActive) itemEl.style.background = 'rgba(30, 41, 59, 0.6)';
-              const del = itemEl.querySelector('.session-del-btn');
-              if (del) del.style.opacity = '1';
-            };
-            itemEl.onmouseout = () => {
-              if (!isActive) itemEl.style.background = 'transparent';
-              const del = itemEl.querySelector('.session-del-btn');
-              if (del && !isActive) del.style.opacity = '0';
-            };
-          }
-
-          itemEl.onclick = () => {
-            switchSession(session.id);
-            if (window.innerWidth < 640 && chatSidebar) {
-              chatSidebar.style.display = 'none';
-            }
-          };
-
-          const titleSpan = document.createElement('span');
-          titleSpan.style.cssText = 'white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 155px; pointer-events: none;';
-          titleSpan.title = session.title;
-          titleSpan.textContent = session.title;
-
-          const delBtn = document.createElement('button');
-          delBtn.className = 'session-del-btn';
-          delBtn.type = 'button';
-          delBtn.title = 'Xóa đoạn chat này';
-          delBtn.style.cssText = `
-            background: transparent;
-            border: none;
-            color: ${isLight ? '#94a3b8' : '#64748b'};
-            cursor: pointer;
-            padding: 2px 4px;
-            font-size: 11px;
-            opacity: ${isActive ? '1' : '0'};
-            transition: all 0.2s;
-            border-radius: 4px;
-          `;
-          delBtn.innerHTML = '<i class="fa-solid fa-trash-can"></i>';
-          delBtn.onmouseover = (e) => { e.stopPropagation(); delBtn.style.color = '#ef4444'; };
-          delBtn.onmouseout = (e) => { e.stopPropagation(); delBtn.style.color = isLight ? '#94a3b8' : '#64748b'; };
-          delBtn.onclick = (e) => {
-            e.stopPropagation();
-            deleteSession(session.id);
-          };
-
-          itemEl.appendChild(titleSpan);
-          itemEl.appendChild(delBtn);
-          sessionListEl.appendChild(itemEl);
-        });
-      }
-
-      // 3. Render tin nhắn của phiên đang chọn
-      function renderCurrentMessages() {
-        const session = chatSessions.find(s => s.id === currentSessionId);
-        if (!session) return;
-
-        if (activeTitleEl) {
-          activeTitleEl.textContent = session.title || 'Trợ lý AI Pataware';
-          activeTitleEl.title = session.title;
+            draw();
+            if ('ResizeObserver' in window) new ResizeObserver(draw).observe(wrap);
+            else window.addEventListener('resize', draw);
         }
-
-        messagesContainer.innerHTML = '';
-        if (!session.messages || session.messages.length === 0) {
-          messagesContainer.innerHTML = DEFAULT_GREETING_HTML;
-          return;
-        }
-
-        const isLight = currentTheme === 'light';
-
-        session.messages.forEach(msg => {
-          if (msg.sender === 'user') {
-            messagesContainer.innerHTML += `
-              <div style="text-align: right;">
-                <div style="display: inline-block; background: linear-gradient(135deg, #0284c7, #2563eb); color: #ffffff; padding: 10px 15px; border-radius: 14px; border-top-right-radius: 2px; max-width: 85%; word-break: break-word; box-shadow: 0 4px 10px rgba(2, 132, 199, 0.25);">
-                  ${msg.html}
-                </div>
-              </div>
-            `;
-          } else {
-            messagesContainer.innerHTML += `
-              <div style="text-align: left;">
-                <div style="display: inline-block; background: ${isLight ? '#ffffff' : '#1e293b'}; color: ${isLight ? '#0f172a' : '#f1f5f9'}; border: 1px solid ${isLight ? '#e2e8f0' : '#334155'}; padding: 12px 16px; border-radius: 14px; border-top-left-radius: 2px; max-width: 90%; word-break: break-word; line-height: 1.6; box-shadow: ${isLight ? '0 2px 8px -1px rgba(0,0,0,0.06)' : 'none'};">
-                  ${msg.html}
-                </div>
-              </div>
-            `;
-          }
-        });
-        messagesContainer.scrollTop = messagesContainer.scrollHeight;
-      }
-
-      // 4. Chuyển đổi giữa các cuộc trò chuyện
-      function switchSession(id) {
-        currentSessionId = id;
-        saveChatSessions();
-        renderSessionList();
-        renderCurrentMessages();
-        inputField.focus();
-      }
-
-      // 5. Bấm nút New Chat
-      function createNewChat() {
-        const active = chatSessions.find(s => s.id === currentSessionId);
-        if (active && (!active.messages || active.messages.length === 0)) {
-          inputField.focus();
-          return;
-        }
-
-        const newSession = {
-          id: 'session_' + Date.now(),
-          title: 'Cuộc trò chuyện mới',
-          messages: [],
-          createdAt: Date.now(),
-          updatedAt: Date.now()
-        };
-
-        chatSessions.unshift(newSession);
-        currentSessionId = newSession.id;
-        saveChatSessions();
-        renderSessionList();
-        renderCurrentMessages();
-        inputField.focus();
-      }
-
-      // 6. Xóa một phiên trò chuyện
-      function deleteSession(id) {
-        chatSessions = chatSessions.filter(s => s.id !== id);
-        if (chatSessions.length === 0) {
-          const fresh = {
-            id: 'session_' + Date.now(),
-            title: 'Cuộc trò chuyện mới',
-            messages: [],
-            createdAt: Date.now(),
-            updatedAt: Date.now()
-          };
-          chatSessions = [fresh];
-          currentSessionId = fresh.id;
-        } else if (currentSessionId === id) {
-          currentSessionId = chatSessions[0].id;
-        }
-
-        saveChatSessions();
-        renderSessionList();
-        renderCurrentMessages();
-      }
-
-      // 7. Xóa tất cả phiên trò chuyện
-      if (clearAllBtn) {
-        clearAllBtn.onclick = () => {
-          if (confirm("Bạn có chắc chắn muốn xóa tất cả lịch sử các cuộc trò chuyện không?")) {
-            const fresh = {
-              id: 'session_' + Date.now(),
-              title: 'Cuộc trò chuyện mới',
-              messages: [],
-              createdAt: Date.now(),
-              updatedAt: Date.now()
-            };
-            chatSessions = [fresh];
-            currentSessionId = fresh.id;
-            saveChatSessions();
-            renderSessionList();
-            renderCurrentMessages();
-          }
-        };
-      }
-
-      // 8. Bật/Tắt hiển thị thanh Sidebar bên trái
-      if (sidebarToggleBtn) {
-        sidebarToggleBtn.onclick = () => {
-          if (!chatSidebar) return;
-          const isCollapsed = chatSidebar.style.display === 'none';
-          chatSidebar.style.display = isCollapsed ? 'flex' : 'none';
-        };
-      }
-
-      if (sidebarCloseBtn) {
-        sidebarCloseBtn.onclick = () => {
-          if (chatSidebar) chatSidebar.style.display = 'none';
-        };
-      }
-
-      if (btnNewChat) {
-        btnNewChat.onclick = createNewChat;
-      }
-
-      toggleBtn.onclick = () => {
-        const isHidden = chatBox.style.display === 'none' || !chatBox.style.display;
-        chatBox.style.display = isHidden ? 'flex' : 'none';
-        if (isHidden) {
-          if (window.innerWidth >= 640 && chatSidebar) {
-            chatSidebar.style.display = 'flex';
-          }
-          inputField.focus();
-        }
-      };
-
-      if (closeBtn) {
-        closeBtn.onclick = () => {
-          chatBox.style.display = 'none';
-        };
-      }
-
-      // 9. Gửi tin nhắn và tự động đặt tên cho phiên
-      const sendUserMessage = async () => {
-        const text = inputField.value.trim();
-        if (!text) return;
-
-        let activeSession = chatSessions.find(s => s.id === currentSessionId);
-        if (!activeSession) {
-          createNewChat();
-          activeSession = chatSessions.find(s => s.id === currentSessionId);
-        }
-
-        // Tự động đặt tên cho đoạn chat từ câu hỏi đầu tiên
-        if (!activeSession.messages || activeSession.messages.length === 0) {
-          activeSession.title = makeSessionTitle(text);
-          if (activeTitleEl) activeTitleEl.textContent = activeSession.title;
-        }
-
-        const safeUserText = text.replace(/</g, '&lt;').replace(/>/g, '&gt;');
-
-        // Hiển thị và lưu tin nhắn người dùng
-        messagesContainer.innerHTML += `
-          <div style="text-align: right;">
-            <div style="display: inline-block; background: linear-gradient(135deg, #0284c7, #2563eb); color: #ffffff; padding: 10px 15px; border-radius: 14px; border-top-right-radius: 2px; max-width: 85%; word-break: break-word; box-shadow: 0 4px 10px rgba(2, 132, 199, 0.25);">
-              ${safeUserText}
-            </div>
-          </div>
-        `;
-        activeSession.messages.push({ sender: 'user', html: safeUserText, time: Date.now() });
-        activeSession.updatedAt = Date.now();
-        saveChatSessions();
-        renderSessionList();
-
-        inputField.value = '';
-        messagesContainer.scrollTop = messagesContainer.scrollHeight;
-
-        // Trạng thái AI suy nghĩ
-        const loadingId = 'loading-' + Date.now();
-        const isLight = currentTheme === 'light';
-        messagesContainer.innerHTML += `
-          <div id="${loadingId}" style="text-align: left;">
-            <div style="display: inline-block; background: ${isLight ? '#ffffff' : '#1e293b'}; color: ${isLight ? '#64748b' : '#94a3b8'}; border: 1px solid ${isLight ? '#e2e8f0' : '#334155'}; padding: 9px 14px; border-radius: 12px; border-top-left-radius: 2px; font-size: 12px; box-shadow: ${isLight ? '0 1px 3px rgba(0,0,0,0.04)' : 'none'};">
-              <i class="fa-solid fa-spinner fa-spin mr-1.5 text-sky-500"></i> AI đang suy nghĩ...
-            </div>
-          </div>
-        `;
-        messagesContainer.scrollTop = messagesContainer.scrollHeight;
-
-        try {
-          let response = null;
-          let lastError = null;
-
-          try {
-            response = await fetch('/api/v1/chat', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ message: text })
-            });
-          } catch (e) {
-            lastError = e;
-          }
-
-          if (!response || !response.ok) {
-            try {
-              const res8000 = await fetch('http://localhost:8000/api/v1/chat', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ message: text })
-              });
-              if (res8000.ok) {
-                response = res8000;
-              }
-            } catch (e2) {
-              lastError = e2;
-            }
-          }
-
-          if (!response) {
-            throw new Error(lastError ? lastError.message : "Không thể kết nối tới máy chủ Python (cổng 8000)");
-          }
-
-          if (!response.ok) {
-            const errBody = await response.text();
-            throw new Error(`Máy chủ phản hồi mã lỗi HTTP ${response.status}: ${errBody.slice(0, 150)}`);
-          }
-
-          const data = await response.json();
-          const loadingEl = document.getElementById(loadingId);
-          if (loadingEl) loadingEl.remove();
-
-          // Hiển thị câu trả lời của AI và lưu vào phiên
-          const formattedReply = (data.reply || '').replace(/\n/g, '<br>').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-          messagesContainer.innerHTML += `
-            <div style="text-align: left;">
-              <div style="display: inline-block; background: ${isLight ? '#ffffff' : '#1e293b'}; color: ${isLight ? '#0f172a' : '#f1f5f9'}; border: 1px solid ${isLight ? '#e2e8f0' : '#334155'}; padding: 12px 16px; border-radius: 14px; border-top-left-radius: 2px; max-width: 90%; word-break: break-word; line-height: 1.6; box-shadow: ${isLight ? '0 2px 8px -1px rgba(0,0,0,0.06)' : 'none'};">
-                ${formattedReply}
-              </div>
-            </div>
-          `;
-          activeSession.messages.push({ sender: 'ai', html: formattedReply, time: Date.now() });
-          activeSession.updatedAt = Date.now();
-          saveChatSessions();
-          messagesContainer.scrollTop = messagesContainer.scrollHeight;
-        } catch (err) {
-          console.error("Chat error:", err);
-          const loadingEl = document.getElementById(loadingId);
-          if (loadingEl) loadingEl.remove();
-          messagesContainer.innerHTML += `
-            <div style="text-align: left;">
-              <div style="display: inline-block; background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; padding: 10px 14px; border-radius: 12px; font-size: 12.5px; line-height: 1.4;">
-                ⚠️ <strong>Lỗi kết nối:</strong> ${err.message}<br>
-                <span style="color: #475569; font-size: 11px;">Mẹo: Hãy chắc chắn bạn đã chạy <code>python run.py</code> và mở bằng: <a href="http://localhost:8000" target="_blank" style="color: #0284c7; text-decoration: underline; font-weight: 600;">http://localhost:8000</a></span>
-              </div>
-            </div>
-          `;
-          messagesContainer.scrollTop = messagesContainer.scrollHeight;
-        }
-      };
-
-      sendBtn.onclick = sendUserMessage;
-
-      // Nhấn Enter để gửi tin nhắn
-      inputField.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          sendUserMessage();
-        }
-      });
-
-      // Tải và khởi tạo toàn bộ các phiên trò chuyện
-      initChatSessions();
-    </script>
-
-      sendBtn.onclick = sendUserMessage;
-
-      // Nhấn Enter để gửi tin nhắn
-      inputField.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          sendUserMessage();
-        }
-      });
-
-      // Tải và khởi tạo toàn bộ các phiên trò chuyện
-      initChatSessions();
+    }
     </script>
 </body>
 </html>

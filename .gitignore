@@ -25,3 +25,16 @@ venv.bak/
 # User uploads & logs
 uploads/
 *.log
+
+# Virtual environments extras
+venv_new/
+
+# AI IDE & Assistant configurations (prevent local spillover)
+.agents/
+.agent/
+.gemini/
+.claude/
+.cursor/
+.windsurf/
+.copilot/
+

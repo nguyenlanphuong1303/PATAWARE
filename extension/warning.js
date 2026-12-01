@@ -37,18 +37,37 @@ document.addEventListener('DOMContentLoaded', () => {
     const domainEl = document.getElementById('targetDomainDisplay');
     if (domainEl) domainEl.textContent = domain;
 
+    // Địa chỉ đầy đủ + từ khóa tìm kiếm (nếu người dùng đang tra trên công cụ tìm kiếm). Dùng textContent để tránh XSS.
+    const fullUrlEl = document.getElementById('fullUrlDisplay');
+    if (fullUrlEl) fullUrlEl.textContent = originalUrl || domain;
+    try {
+        const q = new URL(originalUrl).searchParams;
+        const keyword = q.get('q') || q.get('query') || q.get('text') || q.get('p') || '';
+        const row = document.getElementById('searchQueryRow');
+        if (keyword && row) {
+            document.getElementById('searchQueryDisplay').textContent = keyword;
+            row.classList.remove('hidden');
+            row.classList.add('flex');
+        }
+    } catch { /* url không hợp lệ */ }
+
     const scoreEl = document.getElementById('riskScoreDisplay');
     if (scoreEl) scoreEl.textContent = score;
 
     // Hiển thị danh sách lý do phát hiện
     const reasonsListEl = document.getElementById('reasonsList');
     if (reasonsListEl && reasons.length > 0) {
-        reasonsListEl.innerHTML = reasons.map(r => `
-            <li class="flex items-start space-x-2">
-                <i class="fa-solid fa-circle-xmark text-rose-500 mt-0.5"></i>
-                <span>${r}</span>
-            </li>
-        `).join('');
+        reasonsListEl.textContent = '';
+        reasons.forEach(r => {
+            const li = document.createElement('li');
+            li.className = 'flex items-start space-x-2';
+            const icon = document.createElement('i');
+            icon.className = 'fa-solid fa-circle-xmark text-rose-500 mt-0.5';
+            const span = document.createElement('span');
+            span.textContent = String(r);
+            li.append(icon, span);
+            reasonsListEl.appendChild(li);
+        });
     }
 
     // Nút Quay lại an toàn

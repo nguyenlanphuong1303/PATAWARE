@@ -1,3 +1,4 @@
+from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
@@ -9,6 +10,7 @@ from app.schemas.user import UserCreate, UserLogin, UserResponse, Token
 
 router = APIRouter()
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
+oauth2_optional = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login", auto_error=False)
 
 
 def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)) -> User:
@@ -29,9 +31,31 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
     return user
 
 
+def get_optional_user(token: Optional[str] = Depends(oauth2_optional), db: Session = Depends(get_db)) -> Optional[User]:
+    """Trả về người dùng nếu có token hợp lệ, ngược lại trả về None (cho phép dùng ẩn danh)."""
+    if not token:
+        return None
+    payload = decode_access_token(token)
+    if not payload or not payload.get("sub"):
+        return None
+    user = db.query(User).filter(User.username == payload["sub"]).first()
+    return user if user and user.is_active else None
+
+
+def require_admin(current_user: User = Depends(get_current_user)) -> User:
+    """Chỉ cho phép Quản trị viên / Kiểm duyệt viên truy cập."""
+    if current_user.role not in ("admin", "moderator"):
+        raise HTTPException(status_code=403, detail="Chỉ Quản trị viên mới có quyền thực hiện thao tác này")
+    return current_user
+
+
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 def register(user_in: UserCreate, db: Session = Depends(get_db)):
     """Đăng ký tài khoản người dùng mới vào hệ thống."""
+    if len(user_in.username.strip()) < 3:
+        raise HTTPException(status_code=400, detail="Tên đăng nhập phải có ít nhất 3 ký tự")
+    if len(user_in.password) < 6:
+        raise HTTPException(status_code=400, detail="Mật khẩu phải có ít nhất 6 ký tự")
     existing_user = db.query(User).filter(
         (User.username == user_in.username) | (User.email == user_in.email)
     ).first()

@@ -15,6 +15,8 @@ class Blacklist(Base):
     reason = Column(Text, nullable=True)             # Lý do hoặc hành vi vi phạm
     report_count = Column(Integer, default=1)        # Số lượt người dùng tố cáo
     severity = Column(String(20), default="high")    # Mức độ nghiêm trọng: low, medium, high, critical
+    # Nguồn dữ liệu: admin | chongluadao | openphish | tinh_bao | nguoi_dung | du_lieu_mo
+    nguon = Column(String(30), default="admin", index=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 

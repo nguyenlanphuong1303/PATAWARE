@@ -1,5 +1,5 @@
 from datetime import datetime
-from sqlalchemy import Column, Integer, String, Text, Float, Boolean, DateTime
+from sqlalchemy import Column, Integer, String, Text, Float, Boolean, DateTime, ForeignKey
 from app.core.database import Base
 
 
@@ -25,5 +25,6 @@ class ScanLog(Base):
     ai_verdict = Column(Text, nullable=True)                     # Nhận định tóm tắt rủi ro
     details_json = Column(Text, nullable=True)                   # Chi tiết các thông số kỹ thuật dưới dạng chuỗi JSON
     
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)  # Người dùng đã đăng nhập (nếu có)
     client_ip_hash = Column(String(64), nullable=True)           # Mã băm IP ẩn danh bảo vệ người dùng
     created_at = Column(DateTime, default=datetime.utcnow, index=True)

@@ -1,7 +1,10 @@
+
 // ==============================================================================
 // PATAWARE BROWSER EXTENSION - REAL-TIME INTERCEPTION BACKGROUND SERVICE WORKER
 // Bảo vệ thời gian thực: Chặn Lừa đảo, Cờ bạc/Cá độ & Nội dung người lớn (Parental Control)
 // ==============================================================================
+
+importScripts("detector.js");
 
 const API_QUICK_CHECK = "http://localhost:8000/api/v1/scan/quick-check";
 const API_ENDPOINT = "http://localhost:8000/api/v1/scan/inspect";
@@ -15,7 +18,11 @@ const tempAllowedDomains = new Set();
 const SYSTEM_WHITELIST = [
     "google.com", "google.com.vn", "youtube.com", "facebook.com", "messenger.com",
     "github.com", "microsoft.com", "apple.com", "wikipedia.org", "gov.vn",
-    "chongluadao.vn", "pataware.com", "localhost"
+    "chongluadao.vn", "pataware.com", "localhost",
+    // Mạng xã hội / sàn TMĐT / báo lớn: nội dung trang hỗn hợp, quét chữ dễ chặn nhầm
+    "bing.com", "duckduckgo.com", "yahoo.com", "coccoc.com",
+    "tiktok.com", "instagram.com", "zalo.me", "twitter.com", "x.com", "reddit.com", "shopee.vn", "lazada.vn",
+    "tiki.vn", "vnexpress.net", "tuoitre.vn", "thanhnien.vn", "dantri.com.vn"
 ];
 
 // Khởi tạo trạng thái bảo vệ (mặc định BẬT cả Khiên lừa đảo và Bảo vệ trẻ em)
@@ -42,10 +49,14 @@ function isExcludedUrl(url) {
     const lower = url.toLowerCase();
     if (lower.startsWith("chrome://") || lower.startsWith("edge://") || 
         lower.startsWith("chrome-extension://") || lower.startsWith("about:") ||
-        lower.startsWith("file://") || lower.includes("localhost") || lower.includes("127.0.0.1")) {
+        lower.startsWith("file://")) {
         return true;
     }
     const domain = getDomainFromUrl(url);
+    if (domain === "localhost" || domain === "127.0.0.1" || domain.endsWith(".localhost")) return true;
+    // Tên không có dấu chấm (vd. "tiktok") không phải website công khai: đó là lúc trình duyệt thử đoán địa chỉ
+    // khi người dùng gõ từ khóa vào thanh địa chỉ, ngay sau đó sẽ chuyển sang tìm kiếm.
+    if (domain && !domain.includes(".")) return true;
     for (const w of SYSTEM_WHITELIST) {
         if (domain === w || domain.endsWith("." + w)) {
             return true;
@@ -85,37 +96,12 @@ function analyzeHeuristics(url, domain) {
     let reasons = [];
     let category = "PHISHING";
 
-    // 1. Kiểm tra Cờ bạc, Cá độ, Game bài đổi thưởng
-    const gamblingKeywords = [
-        "kubet", "ku789", "ku11", "thabet", "tha789", "sunwin", "go88", "b52club", "nohu", "rikvip",
-        "w88", "fun88", "fb88", "m88", "188bet", "bet188", "bk8", "jun88", "new88", "hi88", "shbet",
-        "f8bet", "789bet", "okvip", "mb66", "789club", "taixiu", "keonhacai", "socdia", "daga", "casino",
-        "cacuoc", "xoso66", "lode88", "banca"
-    ];
-
-    for (const kw of gamblingKeywords) {
-        if (lower.includes(kw) || clean.includes(kw)) {
-            score = 95;
-            category = "GAMBLING";
-            reasons.push(`Phát hiện dấu hiệu website cờ bạc, cá cược bóng đá hoặc game bài đổi thưởng trái phép (${kw}).`);
-            break;
-        }
-    }
-
-    // 2. Kiểm tra Nội dung Người lớn (18+ / Parental Control)
-    if (score < 70) {
-        const adultKeywords = [
-            "porn", "xvideos", "xnxx", "phimsex", "javhd", "hentai", "sexvn", "vlxx", "lauxanh",
-            "gaixinh18", "goidau", "showhang", "clipnong", "thudam", "sextube", "pornhub", "stripchat"
-        ];
-        for (const kw of adultKeywords) {
-            if (lower.includes(kw) || clean.includes(kw)) {
-                score = 92;
-                category = "ADULT";
-                reasons.push(`Nội dung người lớn 18+ không phù hợp với học sinh/trẻ em (${kw}).`);
-                break;
-            }
-        }
+    // 1+2. Cờ bạc / cá độ / game bài đổi thưởng và nội dung 18+ (xem detector.js)
+    const content = PatawareDetector.checkUrl(url);
+    if (content) {
+        score = content.risk_score;
+        category = content.category;
+        reasons.push(...content.reasons);
     }
 
     // 3. Kiểm tra Punycode & Ký tự đồng hình (Homoglyph)
@@ -144,7 +130,8 @@ function analyzeHeuristics(url, domain) {
         ];
 
         // Chuẩn hóa Leetspeak (0 -> o, 1 -> l/i, 3 -> e, 5 -> s)
-        const leetClean = clean.replace(/0/g, 'o').replace(/1/g, 'l').replace(/3/g, 'e').replace(/5/g, 's');
+        const hostClean = domain.replace(/[^a-z0-9]/g, '');
+        const leetClean = hostClean.replace(/0/g, 'o').replace(/1/g, 'l').replace(/3/g, 'e').replace(/5/g, 's');
         const riskyTlds = [".xyz", ".top", ".site", ".cc", ".icu", ".vip", ".club", ".space", ".work", ".cfd", ".online", ".me"];
         const hasRiskyTld = riskyTlds.some(tld => domain.endsWith(tld));
 
@@ -154,7 +141,7 @@ function analyzeHeuristics(url, domain) {
 
             for (const k of b.keys) {
                 // Xuất hiện từ khóa hoặc qua Leetspeak
-                if (lower.includes(k) || leetClean.includes(k)) {
+                if (domain.includes(k) || hostClean.includes(k) || leetClean.includes(k)) {
                     score = hasRiskyTld ? 98 : 92;
                     category = "PHISHING";
                     reasons.push(`Phát hiện dấu hiệu mạo danh thương hiệu ${b.name} (Typosquatting/Leetspeak).`);
@@ -167,9 +154,10 @@ function analyzeHeuristics(url, domain) {
                 // Khoảng cách Levenshtein trên token
                 const tokens = domain.split(/[-.]/);
                 for (const tok of tokens) {
-                    if (tok.length >= 4 && Math.abs(tok.length - k.length) <= 2) {
+                    // Chỉ so token/khóa đủ dài (>= 6) để 'bing' không bị coi là giống 'bidv'; sai 2 ký tự chỉ tính với token dài
+                    if (tok.length >= 6 && k.length >= 6 && Math.abs(tok.length - k.length) <= 2) {
                         const dist = levenshteinDist(tok, k);
-                        if (dist === 1 || dist === 2) {
+                        if (dist === 1 || (dist === 2 && tok.length >= 9)) {
                             score = 88;
                             category = "PHISHING";
                             reasons.push(`Cụm từ '${tok}' có độ tương đồng rất cao (${dist} ký tự sai khác) với '${b.name}'.`);
@@ -331,6 +319,24 @@ chrome.webNavigation.onBeforeNavigate.addListener(async (details) => {
 });
 
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+    if (request.action === "PAGE_CONTENT_FLAG") {
+        // Content script phát hiện cờ bạc / 18+ qua nội dung trang (tên miền trông bình thường)
+        (async () => {
+            const tab = sender.tab;
+            if (!tab || !tab.url || isExcludedUrl(tab.url)) return;
+            const domain = getDomainFromUrl(tab.url);
+            if (tempAllowedDomains.has(domain)) return;
+            const st = await chrome.storage.local.get(["isShieldActive", "isParentalActive", "blockedCount"]);
+            if (st.isShieldActive === false || st.isParentalActive === false) return;
+            const category = request.category === "ADULT" ? "ADULT" : "GAMBLING";
+            const r = PatawareDetector.checkPageText(request.text || "", request.rating || "");
+            if (!r || r.category !== category) return; // kiểm tra lại ở phía worker, không tin dữ liệu gửi lên
+            scanCache.set(domain, r);
+            chrome.storage.local.set({ blockedCount: (st.blockedCount || 0) + 1 });
+            triggerWarning(tab.id, tab.url, domain, r);
+        })();
+        return false;
+    }
     if (request.action === "ALLOW_TEMPORARY") {
         if (request.domain) {
             tempAllowedDomains.add(request.domain.toLowerCase());
