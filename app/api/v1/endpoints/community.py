@@ -8,7 +8,6 @@ from app.core.database import get_db
 from app.models.community import CommunityStory
 from app.models.user import User
 from app.schemas.community import StoryCreate, StoryResponse, StoryModeration, StoryAdminResponse
-from app.services.pii_redactor import PiiRedactor
 from app.services.blacklist_utils import tach_thong_tin_ke_lua_dao, chuan_hoa_gia_tri
 from app.services.evidence_upload import luu_anh_bang_chung, gioi_han_gui
 from app.api.v1.endpoints.auth import get_optional_user, require_admin
@@ -31,7 +30,6 @@ def submit_story(
 ):
     """
     Gửi câu chuyện chia sẻ tình huống lừa đảo (ẩn danh hoặc đã đăng nhập).
-    Bộ lọc PiiRedactor tự động che mờ CCCD, SĐT, STK trước khi lưu.
     Bài viết ở trạng thái 'pending' cho đến khi Quản trị viên duyệt.
     """
     title = story_in.title.strip()
@@ -50,8 +48,7 @@ def submit_story(
         bank = bank or tach["bank"]
         url = url or tach["url"]
 
-    redacted_title, _ = PiiRedactor.redact(title)
-    redacted_content, _ = PiiRedactor.redact(content)
+    redacted_title, redacted_content = title, content
 
     new_story = CommunityStory(
         user_id=current_user.id if current_user else None,
@@ -203,7 +200,7 @@ async def submit_scam_report(
         hien_thi = value
 
     anh = await luu_anh_bang_chung(files, toi_da=10)
-    redacted, _ = PiiRedactor.redact(mo_ta)
+    redacted = mo_ta
     story = CommunityStory(
         user_id=current_user.id if current_user else None,
         title=f"{SCAM_TYPE_LABELS[the_loai]}: {hien_thi}"[:200],

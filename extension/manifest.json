@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "PATAWARE - Chống Lừa Đảo Trực Tuyến",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "description": "Lá chắn an ninh mạng thông minh: Tự động phát hiện và chặn đứng trang web giả mạo ngân hàng, lừa đảo, đánh cắp thông tin.",
   "permissions": [
     "storage",

@@ -38,3 +38,6 @@ venv_new/
 .windsurf/
 .copilot/
 
+
+# Bản sao lưu file dữ liệu
+*.backup.xlsx

@@ -1,5 +1,5 @@
 import re
-from typing import Tuple, List, Dict
+from typing import Any, Dict, List, Tuple
 
 
 class PiiRedactor:
@@ -7,176 +7,139 @@ class PiiRedactor:
     Bộ lọc bảo vệ quyền riêng tư người dùng (ScamGuard & PII Redaction):
     Tự động che mờ thông tin định danh cá nhân nhạy cảm trước khi công khai lên cộng đồng:
     - Căn cước công dân (CCCD 12 số) và Chứng minh nhân dân (CMND 9 số)
-    - Số điện thoại cá nhân tại Việt Nam (10 chữ số)
-    - Số tài khoản ngân hàng và số thẻ tín dụng
+    - Số điện thoại cá nhân tại Việt Nam (chấp nhận dấu cách, dấu chấm, dấu gạch: 0987 654 321, 0987.654.321, +84...)
+    - Số tài khoản ngân hàng / số thẻ (có từ khóa stk/tài khoản, hoặc dãy 10-19 chữ số đứng riêng)
     - Địa chỉ thư điện tử (Email)
+
+    Chỉ giữ lại 3 chữ số cuối của mỗi dãy số để người đọc vẫn đối chiếu được mà không lộ thông tin.
     """
 
-    # Biểu thức chính quy phát hiện CCCD (12 chữ số) và CMND (9 chữ số)
-    CCCD_PATTERN = re.compile(r'\b(0\d{11})\b')
-    CMND_PATTERN = re.compile(r'\b(\d{9})\b')
+    # Đứng sau số tiền (vd. "500000000 đồng", "1000000000 vnd", "20tr") thì KHÔNG phải số định danh
+    _SAU_SO_TIEN = r"(?!\s?(?:đồng|đ|₫|vnđ|vnd|usd|k|tr|triệu|nghìn|ngàn|tỷ)(?![a-zà-ỹ]))"
 
-    # Biểu thức chính quy phát hiện số điện thoại Việt Nam (đầu số 03, 05, 07, 08, 09 hoặc +84)
-    VN_PHONE_PATTERN = re.compile(r'(\+84|0)(3|5|7|8|9)\d{8}\b')
+    # CCCD 12 số (đầu 0), CMND 9 số - không dính vào dãy số dài hơn
+    CCCD_PATTERN = re.compile(r"(?<!\d)0\d{11}(?!\d)")
+    CMND_PATTERN = re.compile(r"(?<![\d*])\d{9}(?!\d)" + _SAU_SO_TIEN, re.IGNORECASE)
 
-    # Biểu thức chính quy phát hiện địa chỉ Email
-    EMAIL_PATTERN = re.compile(r'\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,7}\b')
+    # SĐT Việt Nam: đầu số 03/05/07/08/09, hoặc +84 / 84; cho phép dấu cách . - giữa các nhóm số
+    VN_PHONE_PATTERN = re.compile(
+        r"(?<![\d*])(?:\+?84|0)[\s.\-]?[35789]\d{2}[\s.\-]?\d{3}[\s.\-]?\d{3}(?!\d)"
+    )
 
-    # Biểu thức chính quy phát hiện số tài khoản ngân hàng / số thẻ tín dụng kèm từ khóa
-    BANK_ACC_PATTERN = re.compile(r'(?i)\b(?:stk|tk|số\s+tài\s+khoản|tài\s+khoản|account)[\s:]*([0-9]{8,19})\b')
-    STANDALONE_LONG_DIGIT_PATTERN = re.compile(r'\b([0-9]{13,19})\b')
+    EMAIL_PATTERN = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,7}\b")
+
+    # Số tài khoản kèm từ khóa
+    BANK_ACC_PATTERN = re.compile(
+        r"(?i)\b(?:stk|tk|số\s+tài\s+khoản|tài\s+khoản|account)[\s:]*([0-9]{8,19})(?!\d)"
+    )
+    # Dãy 10-19 chữ số đứng riêng (số tài khoản / số thẻ không kèm từ khóa)
+    STANDALONE_LONG_DIGIT_PATTERN = re.compile(r"(?<![\d*])\d{10,19}(?!\d)" + _SAU_SO_TIEN, re.IGNORECASE)
+
+    # Thứ tự ưu tiên khi hai mẫu trùng vị trí (số nhỏ = ưu tiên cao)
+    _UU_TIEN = {"CCCD": 0, "SĐT": 1, "EMAIL": 2, "STK": 3, "CMND": 4}
 
     @classmethod
-    def mask_string(cls, val: str, keep_start: int = 3, keep_end: int = 3) -> str:
-        """Hàm phụ trợ che mờ phần giữa của chuỗi bằng các dấu sao (*)."""
+    def mask_string(cls, val: str, keep_start: int = 0, keep_end: int = 3) -> str:
+        """Che phần đầu/giữa của chuỗi bằng dấu sao (*), chỉ chừa lại vài ký tự cuối."""
         val = val.strip()
         if len(val) <= keep_start + keep_end:
             return "***"
-        return val[:keep_start] + "*" * (len(val) - keep_start - keep_end) + val[-keep_end:]
+        return val[:keep_start] + "*" * (len(val) - keep_start - keep_end) + val[len(val) - keep_end:]
+
+    @classmethod
+    def _tim_thuc_the(cls, text: str) -> List[Dict[str, Any]]:
+        """Tìm mọi thông tin cá nhân; mỗi mục: {type, start, end, original}. Đã loại bỏ các mục chồng lấn."""
+        found: List[Dict[str, Any]] = []
+
+        def them(loai: str, m: "re.Match", group: int = 0):
+            found.append({"type": loai, "start": m.start(group), "end": m.end(group), "original": m.group(group)})
+
+        for m in cls.CCCD_PATTERN.finditer(text):
+            them("CCCD", m)
+        for m in cls.VN_PHONE_PATTERN.finditer(text):
+            them("SĐT", m)
+        for m in cls.EMAIL_PATTERN.finditer(text):
+            them("EMAIL", m)
+        for m in cls.BANK_ACC_PATTERN.finditer(text):
+            them("STK", m, 1)  # chỉ che phần số, giữ lại tiền tố 'stk:' / 'tài khoản'
+        for m in cls.STANDALONE_LONG_DIGIT_PATTERN.finditer(text):
+            them("STK", m)
+        for m in cls.CMND_PATTERN.finditer(text):
+            them("CMND", m)
+
+        found.sort(key=lambda x: (x["start"], cls._UU_TIEN[x["type"]], -(x["end"] - x["start"])))
+        ket_qua, last_end = [], -1
+        for x in found:
+            if x["start"] >= last_end:
+                ket_qua.append(x)
+                last_end = x["end"]
+        return ket_qua
+
+    @classmethod
+    def _che(cls, loai: str, original: str) -> str:
+        if loai == "EMAIL":
+            user, _, domain = original.partition("@")
+            return f"{cls.mask_string(user, 2, 1)}@{domain}"
+        return cls.mask_string(re.sub(r"[\s.\-]", "", original) if loai == "SĐT" else original, 0, 3)
 
     @classmethod
     def redact(cls, text: str) -> Tuple[str, List[Dict[str, str]]]:
         """
-        Bóc tách và che mờ thông tin cá nhân nhạy cảm khỏi văn bản đầu vào.
-        Trả về:
-            Tuple[văn_bản_đã_che_mờ, danh_sách_thực_thể_được_bảo_vệ]
+        Che mờ thông tin cá nhân nhạy cảm khỏi văn bản.
+        Trả về (văn_bản_đã_che, danh_sách_thực_thể_được_bảo_vệ).
         """
         if not text:
             return "", []
 
-        redacted = text
-        redacted_entities = []
-
-        # 1. Che mờ Căn cước công dân (CCCD 12 số)
-        def cccd_sub(match):
-            original = match.group(0)
-            masked = cls.mask_string(original, 3, 3)
-            redacted_entities.append({"type": "CCCD", "original": original, "masked": masked})
-            return f"[CCCD:{masked}]"
-
-        redacted = cls.CCCD_PATTERN.sub(cccd_sub, redacted)
-
-        # 2. Che mờ Số điện thoại cá nhân
-        def phone_sub(match):
-            original = match.group(0)
-            masked = cls.mask_string(original, 3, 2)
-            redacted_entities.append({"type": "PHONE", "original": original, "masked": masked})
-            return f"[SĐT:{masked}]"
-
-        redacted = cls.VN_PHONE_PATTERN.sub(phone_sub, redacted)
-
-        # 3. Che mờ Địa chỉ Email
-        def email_sub(match):
-            original = match.group(0)
-            parts = original.split("@")
-            user_part = parts[0]
-            domain_part = parts[1] if len(parts) > 1 else ""
-            masked_user = cls.mask_string(user_part, 2, 1)
-            masked = f"{masked_user}@{domain_part}"
-            redacted_entities.append({"type": "EMAIL", "original": original, "masked": masked})
-            return f"[EMAIL:{masked}]"
-
-        redacted = cls.EMAIL_PATTERN.sub(email_sub, redacted)
-
-        # 4. Che mờ Số tài khoản ngân hàng
-        def bank_sub(match):
-            prefix = match.group(0).split(match.group(1))[0]
-            original = match.group(1)
-            masked = cls.mask_string(original, 3, 3)
-            redacted_entities.append({"type": "BANK_ACCOUNT", "original": original, "masked": masked})
-            return f"{prefix}[STK:{masked}]"
-
-        redacted = cls.BANK_ACC_PATTERN.sub(bank_sub, redacted)
-
-        return redacted, redacted_entities
+        parts, entities, pos = [], [], 0
+        for m in cls._tim_thuc_the(text):
+            masked = cls._che(m["type"], m["original"])
+            nhan = {"CCCD": "CCCD", "CMND": "CMND", "SĐT": "SĐT", "EMAIL": "EMAIL", "STK": "STK"}[m["type"]]
+            parts.append(text[pos:m["start"]])
+            parts.append(f"[{nhan}:{masked}]")
+            pos = m["end"]
+            loai_ngoai = {"SĐT": "PHONE", "STK": "BANK_ACCOUNT"}.get(m["type"], m["type"])
+            entities.append({"type": loai_ngoai, "original": m["original"], "masked": masked})
+        parts.append(text[pos:])
+        return "".join(parts), entities
 
     @classmethod
     def redact_numbered(cls, text: str) -> Tuple[str, Dict[str, str], List[Dict[str, Any]]]:
         """
-        Bóc tách và che mờ thông tin cá nhân bằng các nhãn đánh số:
-        [SĐT_1], [STK_1], [CCCD_1], [EMAIL_1].
-        
-        Trả về:
-            Tuple[văn_bản_đã_che, bảng_ánh_xạ_token_sang_gốc, danh_sách_vị_trí_thay_thế]
-            - bảng_ánh_xạ: {"[SĐT_1]": "0987654321", ...}
-            - danh_sách_vị_trí: [{token, original, start_orig, end_orig, start_red, end_red}]
+        Che mờ bằng nhãn đánh số: [SĐT_1], [STK_1], [CCCD_1], [CMND_1], [EMAIL_1].
+
+        Trả về (văn_bản_đã_che, bảng_ánh_xạ_token_sang_gốc, danh_sách_vị_trí_thay_thế)
+        - bảng_ánh_xạ: {"[SĐT_1]": "0987654321", ...}
+        - danh_sách_vị_trí: [{token, original, type, start_orig, end_orig, start_red, end_red}]
         """
         if not text:
             return "", {}, []
 
-        # Thu thập toàn bộ match với vị trí trong văn bản gốc
-        matches = []
+        dem: Dict[str, int] = {}
+        token_map: Dict[str, str] = {}
+        records: List[Dict[str, Any]] = []
+        parts, pos, red_pos = [], 0, 0
 
-        for m in cls.CCCD_PATTERN.finditer(text):
-            matches.append({"type": "CCCD", "start": m.start(), "end": m.end(), "original": m.group(0)})
-
-        for m in cls.VN_PHONE_PATTERN.finditer(text):
-            matches.append({"type": "SĐT", "start": m.start(), "end": m.end(), "original": m.group(0)})
-
-        for m in cls.EMAIL_PATTERN.finditer(text):
-            matches.append({"type": "EMAIL", "start": m.start(), "end": m.end(), "original": m.group(0)})
-
-        for m in cls.BANK_ACC_PATTERN.finditer(text):
-            # Chỉ che phần số tài khoản, giữ lại tiền tố như 'stk:', 'tài khoản'
-            prefix = m.group(0).split(m.group(1))[0]
-            val = m.group(1)
-            val_start = m.start() + len(prefix)
-            matches.append({"type": "STK", "start": val_start, "end": val_start + len(val), "original": val})
-
-        # Sắp xếp theo vị trí xuất hiện trong text
-        matches.sort(key=lambda x: x["start"])
-
-        # Lọc bỏ các match bị chồng chéo
-        filtered_matches = []
-        last_end = -1
-        for m in matches:
-            if m["start"] >= last_end:
-                filtered_matches.append(m)
-                last_end = m["end"]
-
-        # Đánh số nhãn theo loại
-        type_counters = {"CCCD": 0, "SĐT": 0, "EMAIL": 0, "STK": 0}
-        token_map = {}
-        replacement_records = []
-
-        result_parts = []
-        curr_orig_pos = 0
-        curr_red_pos = 0
-
-        for m in filtered_matches:
-            # Đoạn văn bản giữa các match
-            prefix_chunk = text[curr_orig_pos:m["start"]]
-            result_parts.append(prefix_chunk)
-            curr_red_pos += len(prefix_chunk)
+        for m in cls._tim_thuc_the(text):
+            giua = text[pos:m["start"]]
+            parts.append(giua)
+            red_pos += len(giua)
 
             t = m["type"]
-            type_counters[t] = type_counters.get(t, 0) + 1
-            token = f"[{t}_{type_counters[t]}]"
+            dem[t] = dem.get(t, 0) + 1
+            token = f"[{t}_{dem[t]}]"
             token_map[token] = m["original"]
-
-            start_red = curr_red_pos
-            end_red = curr_red_pos + len(token)
-
-            replacement_records.append({
-                "token": token,
-                "original": m["original"],
-                "type": t,
-                "start_orig": m["start"],
-                "end_orig": m["end"],
-                "start_red": start_red,
-                "end_red": end_red,
+            records.append({
+                "token": token, "original": m["original"], "type": t,
+                "start_orig": m["start"], "end_orig": m["end"],
+                "start_red": red_pos, "end_red": red_pos + len(token),
             })
+            parts.append(token)
+            red_pos += len(token)
+            pos = m["end"]
 
-            result_parts.append(token)
-            curr_red_pos = end_red
-            curr_orig_pos = m["end"]
-
-        # Đoạn văn bản còn lại sau match cuối
-        suffix_chunk = text[curr_orig_pos:]
-        result_parts.append(suffix_chunk)
-        redacted_text = "".join(result_parts)
-
-        return redacted_text, token_map, replacement_records
+        parts.append(text[pos:])
+        return "".join(parts), token_map, records
 
     @classmethod
     def restore_numbered(cls, redacted_text: str, token_map: Dict[str, str]) -> str:

@@ -5,6 +5,7 @@
 // ==============================================================================
 
 importScripts("detector.js");
+console.log("[PATAWARE] background v1.0.2 loaded");
 
 const API_QUICK_CHECK = "http://localhost:8000/api/v1/scan/quick-check";
 const API_ENDPOINT = "http://localhost:8000/api/v1/scan/inspect";
